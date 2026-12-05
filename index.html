@@ -656,6 +656,35 @@
       pointer-events: none;
     }
     .pause-overlay.open { display: flex; }
+    .pause-overlay .pause-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .btn-pause-action {
+      padding: 10px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--border-accent);
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-pause-action:hover {
+      background: rgba(34, 211, 238, 0.25);
+      transform: translateY(-1px);
+    }
+    .btn-pause-restart {
+      border-color: rgba(139, 92, 246, 0.5);
+      background: rgba(139, 92, 246, 0.12);
+      color: var(--violet);
+    }
+    .btn-pause-restart:hover {
+      background: rgba(139, 92, 246, 0.25);
+    }
     .pause-overlay .pause-glyph {
       font-size: 36px;
       color: var(--cyan);
@@ -984,7 +1013,11 @@
         <div class="pause-overlay" id="typingPauseOverlay" aria-live="polite">
           <div class="pause-glyph">⏸</div>
           <div class="pause-label">Paused</div>
-          <div class="pause-hint">Press P or click Resume</div>
+          <div class="pause-actions">
+            <button class="btn-pause-action" id="typingResumeBtn">▶ Continue</button>
+            <button class="btn-pause-action btn-pause-restart" id="typingRestartBtn">↻ Restart</button>
+          </div>
+          <div class="pause-hint">Press P or Esc to continue</div>
        </div>
      </div>
 
@@ -1005,7 +1038,11 @@
         <div class="pause-overlay" id="fallingPauseOverlay" aria-live="polite">
           <div class="pause-glyph">⏸</div>
           <div class="pause-label">Paused</div>
-          <div class="pause-hint">Press P or click Resume</div>
+          <div class="pause-actions">
+            <button class="btn-pause-action" id="fallingResumeBtn">▶ Continue</button>
+            <button class="btn-pause-action btn-pause-restart" id="fallingRestartBtn">↻ Restart</button>
+          </div>
+          <div class="pause-hint">Press P or Esc to continue</div>
        </div>
       </div>
 
@@ -1211,6 +1248,8 @@
       typingDisplay: document.getElementById('typingDisplay'),
       typingCard: document.getElementById('typingCard'),
       typingPauseOverlay: document.getElementById('typingPauseOverlay'),
+      typingResumeBtn: document.getElementById('typingResumeBtn'),
+      typingRestartBtn: document.getElementById('typingRestartBtn'),
       progressFill: document.getElementById('progressFill'),
       charCountFooter: document.getElementById('charCountFooter'),
 
@@ -1241,6 +1280,8 @@
       fallingBest: document.getElementById('fallingBest'),
       fallingStageHud: document.getElementById('fallingStageHud'),
       fallingPauseOverlay: document.getElementById('fallingPauseOverlay'),
+      fallingResumeBtn: document.getElementById('fallingResumeBtn'),
+      fallingRestartBtn: document.getElementById('fallingRestartBtn'),
       
       ghostContainer: document.getElementById('ghostContainer'),
       ghostYouBar: document.getElementById('ghostYouBar'),
@@ -1550,6 +1591,8 @@
       state.pausedAccumMs = 0;
       state.pauseStartedAt = 0;
       state.isPaused = false;
+      // Refresh pause UI so overlays/buttons clear after a restart
+      setPauseUI(false);
 
       updateBestHeader();
 
@@ -2346,6 +2389,14 @@
 
     // Pause button click (in addition to the P hotkey)
     elements.pauseBtn.addEventListener('click', () => togglePause());
+
+    // Pause overlay actions: Continue / Restart
+    const resumeFromPause = () => togglePause(false);
+    const restartFromPause = () => { togglePause(false); resetSession(); };
+    elements.typingResumeBtn.addEventListener('click', resumeFromPause);
+    elements.fallingResumeBtn.addEventListener('click', resumeFromPause);
+    elements.typingRestartBtn.addEventListener('click', restartFromPause);
+    elements.fallingRestartBtn.addEventListener('click', restartFromPause);
 
     function setupModeNav() {
       const btns = Array.from(elements.modeNavButtons.querySelectorAll('.mode-btn'));
