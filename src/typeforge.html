@@ -689,6 +689,35 @@
       opacity: 0.35;
       cursor: not-allowed;
     }
+    /* Exam module switcher (1. IELTS / 2. PTE) */
+    .module-switch {
+      display: flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+      background: rgba(0, 0, 0, 0.35);
+    }
+    .module-btn {
+      padding: 5px 14px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .module-btn.active[data-module="ielts"] {
+      background: rgba(34, 211, 238, 0.18);
+      color: var(--cyan);
+    }
+    .module-btn.active[data-module="pte"] {
+      background: rgba(139, 92, 246, 0.18);
+      color: var(--violet);
+    }
     .pause-overlay .pause-glyph {
       font-size: 36px;
       color: var(--cyan);
@@ -892,13 +921,17 @@
       <div class="brand-logo">TF</div>
       <div>
         <div class="brand-title">TypeForge</div>
-        <div class="brand-subtitle">Multi-Mode Arena</div>
+        <div class="brand-subtitle">IELTS + PTE English Trainer</div>
       </div>
       <div class="best-badge">
         BEST <span id="headerBestWpm">0 WPM</span>
       </div>
     </div>
     <div class="header-stats">
+      <div class="module-switch" id="moduleSwitch" role="radiogroup" aria-label="Exam module">
+        <button class="module-btn active" data-module="ielts" role="radio" aria-checked="true" title="1. IELTS module">1 • IELTS</button>
+        <button class="module-btn" data-module="pte" role="radio" aria-checked="false" title="2. PTE module">2 • PTE</button>
+      </div>
       <div class="stat-pill">
         <span class="stat-label">WPM</span>
         <span class="stat-val" id="liveWpm" style="color: var(--cyan);">0</span>
@@ -942,7 +975,7 @@
         <span>👁</span> Blind Typing <span class="mode-badge">Stealth</span>
       </button>
       <button class="mode-btn" data-mode="pte">
-        <span>🎓</span> PTE Academy <span class="mode-badge">Exam Prep</span>
+        <span>🎓</span> <span id="academyModeLabel">PTE Academy</span> <span class="mode-badge">Exam Prep</span>
       </button>
     </div>
   </nav>
@@ -1133,6 +1166,25 @@
           "Asynchronous event loops, non-blocking I/O primitives, and memory alignment considerations govern high-throughput systems architecture. Precision in typing technical syntax reduces syntax errors during live debugging.",
           "Quantum computing paradigm shifts rely on superposition and entanglement (Ψ = α|0⟩ + β|1⟩), redefining cryptographic boundaries, algorithmic complexity, and mathematical optimization frameworks.",
           "The pragmatic programmer values orthogonal system components, DRY principles (Don't Repeat Yourself), robust test coverage, and elegant error boundaries across asynchronous microservices."
+        ],
+        // IELTS Writing passages, graded by difficulty (vocabulary + sentence structure focus)
+        ielts_easy: [
+          "Some people believe that children should start school at a very young age, while others prefer them to begin at seven. Discuss both views and give your own opinion.",
+          "Many animals are losing their homes because of human activity. What are the main causes, and what can be done to protect them?",
+          "In many countries, people are working from home more often. Do the advantages outweigh the disadvantages?",
+          "It is common nowadays for people to live alone. What are the reasons, and do you think this is a positive or negative development?"
+        ],
+        ielts_medium: [
+          "Governments should invest public money in space exploration rather than solving problems on Earth. To what extent do you agree or disagree with this view?",
+          "Some people think that the best way to reduce crime is to offer longer prison sentences. Others believe that there are better alternatives. Discuss both views.",
+          "University education should be free for all students. Do the benefits for individuals and society outweigh the cost to taxpayers?",
+          "Traffic congestion in cities is getting worse. Some people suggest that governments should discourage car use, while others argue that better public transport is the answer."
+        ],
+        ielts_hard: [
+          "The increasing use of artificial intelligence in employment raises concerns about job displacement. However, proponents argue it creates new industries. Analyse both positions and evaluate their long-term implications.",
+          "While globalization has lifted millions out of poverty, critics argue it widens inequality within nations and erodes local cultures. Assess the validity of these claims.",
+          "Environmental degradation poses an unprecedented threat to biodiversity. Some maintain that technological innovation alone can resolve this crisis, whereas others contend that fundamental lifestyle changes are necessary.",
+          "The essay will consider whether traditional assessment methods, such as examinations, accurately measure a student's true ability, or whether continuous assessment offers a fairer alternative."
         ]
       },
       code: {
@@ -1261,6 +1313,67 @@
             "The group concluded that remote work improves productivity when managed with clear expectations.",
             "Discussion focused on renewable energy, with most experts favoring solar and wind investment."
           ] }
+      ],
+      // IELTS Academy: same 8-stage ladder, IELTS-flavoured tasks (essay prompts,
+      // report writing, summarising, speaking-style sentences). Same ids so
+      // stage gating/unlocks work identically for both modules.
+      ieltsAcademy: [
+        { id: 'phonics', label: 'Stage 1 • Sentence Foundations', minWpm: 0, minAcc: 85,
+          passages: [
+            "The sun rose over the city and the streets began to fill with people.",
+            "She finished her homework early, so she had time to read a novel.",
+            "We walked through the park because the weather was warm and sunny.",
+            "He opened the window and let the fresh morning air into the room."
+          ] },
+        { id: 'dictation', label: 'Stage 2 • Sentence Writing (Writing Task 1)', minWpm: 0, minAcc: 88,
+          passages: [
+            "The graph shows the number of visitors to the museum between 2010 and 2020.",
+            "Overall, the number of visitors increased steadily over the period shown.",
+            "The chart compares the percentage of households owning a car in three countries.",
+            "In 2010, approximately forty percent of households owned a car."
+          ] },
+        { id: 'spellcheck', label: 'Stage 3 • Spelling & Word Choice', minWpm: 15, minAcc: 90,
+          passages: [
+            "The government published a separate report on the environment last week.",
+            "It is necessary to consider all the evidence before reaching a conclusion.",
+            "Many students find it difficult to maintain attention during long lectures.",
+            "The committee will announce its decision on the occasion of the annual meeting."
+          ] },
+        { id: 'vocab', label: 'Stage 4 • Academic Vocabulary (Band 7+)', minWpm: 20, minAcc: 90,
+          passages: [
+            "Access to education has a significant impact on an individual's future earnings.",
+            "The phenomenon of urban migration continues to challenge developing economies.",
+            "Governments must implement sustainable policies to address climate change.",
+            "Research indicates a strong correlation between exercise and mental well-being."
+          ] },
+        { id: 'grammar', label: 'Stage 5 • Grammar & Complex Sentences', minWpm: 25, minAcc: 92,
+          passages: [
+            "Although public transport has improved, many people still prefer using private cars.",
+            "The policy, which was introduced last year, has significantly reduced traffic congestion.",
+            "If cities invest in cycling infrastructure, air quality will improve considerably.",
+            "The report, accompanied by detailed statistics, recommends a complete overhaul of the system."
+          ] },
+        { id: 'readaloud', label: 'Stage 6 • Speaking Flow (Part 2 Cue Card)', minWpm: 30, minAcc: 92,
+          passages: [
+            "Describe a place you enjoy visiting and explain why it is special to you and what you usually do there.",
+            "Talk about a skill you would like to learn and explain how you plan to acquire it over time.",
+            "Describe a person who has influenced you greatly and explain the reasons for your admiration.",
+            "Talk about an event you recently attended and explain what made the occasion memorable."
+          ] },
+        { id: 'repeat', label: 'Stage 7 • Speaking Accuracy (Pronunciation & Fluency)', minWpm: 35, minAcc: 94,
+          passages: [
+            "I would say that living in a big city offers more opportunities than living in the countryside.",
+            "Could you tell me a little bit about how you usually spend your weekends?",
+            "In my opinion, the advantages of this approach clearly outweigh its disadvantages.",
+            "To be honest, I hadn't considered that perspective before you mentioned it today."
+          ] },
+        { id: 'summarize', label: 'Stage 8 • Essay Conclusion (Task 2 Opinion)', minWpm: 40, minAcc: 95,
+          passages: [
+            "In conclusion, while the arguments against this practice are not insignificant, I firmly believe that its benefits to society are far greater.",
+            "To sum up, although technology presents certain challenges, its overall impact on education has been overwhelmingly positive.",
+            "In summary, a balanced approach combining individual responsibility and government regulation appears to offer the most viable solution.",
+            "Taking all these factors into consideration, I am convinced that the long-term advantages substantially outweigh the potential drawbacks."
+          ] }
       ]
     };
 
@@ -1334,6 +1447,10 @@
         cleared: [],          // stage ids already cleared (persisted)
         lastMark: null        // mark (0-100) of the most recent passage attempt
       },
+
+      // Exam module: 'ielts' (1) or 'pte' (2). Every game mode can run in either;
+      // it selects the content flavor (IELTS essay prompts vs PTE task types).
+      examModule: 'ielts',
       
       customText: safeStorage.get('typeforge_custom_text', ''),
 
@@ -1360,6 +1477,8 @@
 
       modeNavButtons: document.getElementById('modeNavButtons'),
       subOptionsGroup: document.getElementById('subOptionsGroup'),
+      moduleSwitch: document.getElementById('moduleSwitch'),
+      academyModeLabel: document.getElementById('academyModeLabel'),
       fallingSubOptions: document.getElementById('fallingSubOptions'),
       strictModeBtn: document.getElementById('strictModeBtn'),
       restartBtn: document.getElementById('restartBtn'),
@@ -1507,7 +1626,7 @@
 
     // High Score Persistence
     function getBestScoreKey() {
-      return `typeforge_best_${state.mode}_${state.subOption}`;
+      return `typeforge_best_${state.examModule}_${state.mode}_${state.subOption}`;
     }
     function getBestScore() {
       return parseInt(safeStorage.get(getBestScoreKey(), '0'), 10);
@@ -1529,7 +1648,37 @@
        ========================================================================== */
     const PTE_CLEAR_MARK = 70; // mark needed to clear a stage
 
-    function pteStages() { return TEXT_DATA.pteAcademy; }
+    function pteStages() {
+      return state.examModule === 'ielts' ? TEXT_DATA.ieltsAcademy : TEXT_DATA.pteAcademy;
+    }
+
+    // Exam module switching (1. IELTS / 2. PTE)
+    function setExamModule(mod, silent) {
+      if (mod !== 'ielts' && mod !== 'pte') return;
+      if (state.examModule === mod) return;
+      state.examModule = mod;
+      safeStorage.set('typeforge_exam_module', mod);
+
+      // UI state
+      document.querySelectorAll('#moduleSwitch .module-btn').forEach(b => {
+        const active = b.dataset.module === mod;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+
+      // Keep the Academy tab label in sync with the module
+      if (elements.academyModeLabel) {
+        elements.academyModeLabel.textContent = academyStageLabel();
+      }
+
+      if (state.mode === 'pte') {
+        state.pte.stageIdx = 0;
+      }
+      if (!silent) {
+        renderSubOptions();
+        resetSession();
+      }
+    }
 
     function loadPteProgress() {
       const raw = safeStorage.get('typeforge_pte_progress');
@@ -1569,6 +1718,10 @@
       return pteStages().every(s => pteStageCleared(s.id));
     }
 
+    function academyStageLabel() {
+      return state.examModule === 'ielts' ? 'IELTS Academy' : 'PTE Academy';
+    }
+
     // Passages Picker
     function getRandomPassage() {
       if (state.mode === 'custom') {
@@ -1584,10 +1737,14 @@
         return arr[Math.floor(Math.random() * arr.length)];
       }
       if (state.mode === 'timeattack') {
-        const arr = TEXT_DATA.practice.medium;
-        return arr[Math.floor(Math.random() * arr.length)];
+        // IELTS module sprints use IELTS essay prompts instead of tech passages
+        const pool = state.examModule === 'ielts'
+          ? TEXT_DATA.practice.ielts_medium.concat(TEXT_DATA.practice.ielts_hard)
+          : TEXT_DATA.practice.medium;
+        return pool[Math.floor(Math.random() * pool.length)];
       }
-      // PTE Academy: current stage passage, or unlock notice
+      // Academy mode (pte tab): current stage passage, or unlock notice.
+      // Stage content is module-aware via pteStages() above.
       if (state.mode === 'pte') {
         const stages = pteStages();
         const idx = Math.min(state.pte.stageIdx, stages.length - 1);
@@ -1597,8 +1754,12 @@
         }
         return stage.passages[Math.floor(Math.random() * stage.passages.length)];
       }
-      // practice, ghost, blind
+      // practice, ghost, blind: IELTS module uses IELTS Writing passages per difficulty
       const diff = ['easy', 'medium', 'hard'].includes(state.subOption) ? state.subOption : 'medium';
+      if (state.examModule === 'ielts') {
+        const arr = TEXT_DATA.practice[`ielts_${diff}`] || TEXT_DATA.practice[diff];
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
       const arr = TEXT_DATA.practice[diff];
       return arr[Math.floor(Math.random() * arr.length)];
     }
@@ -2018,7 +2179,7 @@
           elements.mSubtitle.textContent = `${stage.label} CLEARED ✓ — Mark ${mark} • next: ${nextStage.label}`;
         } else if (cleared) {
           elements.mSubtitle.textContent = pteAllCleared()
-            ? `🎓 ALL STAGES CLEARED — Mark ${mark} • PTE-ready typing!`
+            ? `🎓 ALL STAGES CLEARED — Mark ${mark} • ${state.examModule.toUpperCase()}-ready typing!`
             : `${stage.label} CLEARED ✓ — Mark ${mark}`;
         } else {
           elements.mSubtitle.textContent = `${stage.label} — Mark ${mark} • need ${PTE_CLEAR_MARK}+ to clear (accuracy ${metrics.accuracy}%)`;
@@ -2252,7 +2413,7 @@
 
     function fallingWordPool() {
       // Themed English banks for Falling Words: rotate vocab -> spelling ->
-      // grammar by PTE Academy stage progress, so the words you must type
+      // grammar by Academy stage progress, so the words you must type
       // are real exam vocabulary, not tech jargon.
       const banks = TEXT_DATA.englishWords;
       const order = ['pteVocab', 'spelling', 'grammar'];
@@ -2594,9 +2755,21 @@
       selectMode(modes[nextIdx]);
     });
 
+    // Exam module switcher (1. IELTS / 2. PTE)
+    elements.moduleSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('.module-btn');
+      if (!btn) return;
+      setExamModule(btn.dataset.module);
+    });
+
     // Initialization
     initKeyboard();
     loadPteProgress();
+    const savedModule = safeStorage.get('typeforge_exam_module', 'ielts');
+    setExamModule(savedModule, true); // silent: state only, before UI renders
+    if (elements.academyModeLabel) {
+      elements.academyModeLabel.textContent = academyStageLabel();
+    }
     setupModeNav();
     renderSubOptions();
     resetSession();
