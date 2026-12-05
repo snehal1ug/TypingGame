@@ -1167,58 +1167,39 @@
           "Quantum computing paradigm shifts rely on superposition and entanglement (Ψ = α|0⟩ + β|1⟩), redefining cryptographic boundaries, algorithmic complexity, and mathematical optimization frameworks.",
           "The pragmatic programmer values orthogonal system components, DRY principles (Don't Repeat Yourself), robust test coverage, and elegant error boundaries across asynchronous microservices."
         ],
-        // IELTS Writing passages, graded by difficulty. Topics follow the
-        // recurring IELTS task universe: education, environment, technology,
-        // health, society, work, transport, media, crime, globalization.
+        // IELTS Writing passages, graded by difficulty and tagged by topic.
+        // Topics: education, environment, work, health, society, transport,
+        // technology, crime, media, culture, globalization, urbanization.
+        // The topic picker filters these by state.topicFilter.
         ielts_easy: [
-          // Education
-          "Some people believe that children should start school at a very young age, while others prefer them to begin at seven. Discuss both views and give your own opinion.",
-          "Do you think that homework is a useful way for students to learn, or does it put too much pressure on them?",
-          // Environment
-          "Many animals are losing their homes because of human activity. What are the main causes, and what can be done to protect them?",
-          "Some people think that individuals can do little to protect the environment. To what extent do you agree or disagree?",
-          // Work & lifestyle
-          "In many countries, people are working from home more often. Do the advantages outweigh the disadvantages?",
-          "It is common nowadays for people to live alone. What are the reasons, and do you think this is a positive or negative development?",
-          // Society
-          "Nowadays many old people live in nursing homes rather than with their families. Do the advantages outweigh the disadvantages?",
-          "Some people enjoy living in big cities while others prefer smaller towns. What are the benefits of each?"
+          { t: 'education', text: "Some people believe that children should start school at a very young age, while others prefer them to begin at seven. Discuss both views and give your own opinion." },
+          { t: 'education', text: "Do you think that homework is a useful way for students to learn, or does it put too much pressure on them?" },
+          { t: 'environment', text: "Many animals are losing their homes because of human activity. What are the main causes, and what can be done to protect them?" },
+          { t: 'environment', text: "Some people think that individuals can do little to protect the environment. To what extent do you agree or disagree?" },
+          { t: 'work', text: "In many countries, people are working from home more often. Do the advantages outweigh the disadvantages?" },
+          { t: 'society', text: "It is common nowadays for people to live alone. What are the reasons, and do you think this is a positive or negative development?" },
+          { t: 'society', text: "Nowadays many old people live in nursing homes rather than with their families. Do the advantages outweigh the disadvantages?" },
+          { t: 'society', text: "Some people enjoy living in big cities while others prefer smaller towns. What are the benefits of each?" }
         ],
         ielts_medium: [
-          // Space & government spending
-          "Governments should invest public money in space exploration rather than solving problems on Earth. To what extent do you agree or disagree with this view?",
-          // Crime
-          "Some people think that the best way to reduce crime is to offer longer prison sentences. Others believe that there are better alternatives. Discuss both views.",
-          // Education funding
-          "University education should be free for all students. Do the benefits for individuals and society outweigh the cost to taxpayers?",
-          // Transport
-          "Traffic congestion in cities is getting worse. Some people suggest that governments should discourage car use, while others argue that better public transport is the answer.",
-          // Health
-          "Obesity is becoming a major health problem in many countries. What are the causes, and what solutions can you suggest?",
-          // Technology & children
-          "Some people believe that screen time harms children's development, while others argue that digital skills are essential. Discuss both views.",
-          // Culture
-          "Traditional customs are disappearing in many societies. Do the benefits of preserving tradition outweigh the costs?",
-          // Media
-          "News is now consumed mostly through social media rather than newspapers. Do you think this is a positive or negative development?"
+          { t: 'society', text: "Governments should invest public money in space exploration rather than solving problems on Earth. To what extent do you agree or disagree with this view?" },
+          { t: 'crime', text: "Some people think that the best way to reduce crime is to offer longer prison sentences. Others believe that there are better alternatives. Discuss both views." },
+          { t: 'education', text: "University education should be free for all students. Do the benefits for individuals and society outweigh the cost to taxpayers?" },
+          { t: 'transport', text: "Traffic congestion in cities is getting worse. Some people suggest that governments should discourage car use, while others argue that better public transport is the answer." },
+          { t: 'health', text: "Obesity is becoming a major health problem in many countries. What are the causes, and what solutions can you suggest?" },
+          { t: 'technology', text: "Some people believe that screen time harms children's development, while others argue that digital skills are essential. Discuss both views." },
+          { t: 'culture', text: "Traditional customs are disappearing in many societies. Do the benefits of preserving tradition outweigh the costs?" },
+          { t: 'media', text: "News is now consumed mostly through social media rather than newspapers. Do you think this is a positive or negative development?" }
         ],
         ielts_hard: [
-          // AI & employment
-          "The increasing use of artificial intelligence in employment raises concerns about job displacement. However, proponents argue it creates new industries. Analyse both positions and evaluate their long-term implications.",
-          // Globalization
-          "While globalization has lifted millions out of poverty, critics argue it widens inequality within nations and erodes local cultures. Assess the validity of these claims.",
-          // Environment & biodiversity
-          "Environmental degradation poses an unprecedented threat to biodiversity. Some maintain that technological innovation alone can resolve this crisis, whereas others contend that fundamental lifestyle changes are necessary.",
-          // Assessment
-          "Traditional assessment methods, such as examinations, may not accurately measure a student's true ability, whereas continuous assessment could offer a fairer alternative. Discuss this view.",
-          // Urbanization
-          "Rapid urbanization is straining infrastructure in megacities across the developing world. Evaluate the most effective strategies for sustainable urban growth.",
-          // Aging populations
-          "In many nations, ageing populations impose growing burdens on pension systems and healthcare. Analyse the causes and propose viable policy responses.",
-          // Consumerism
-          "Modern consumer culture encourages excessive materialism, which some argue undermines genuine well-being. To what extent do you agree that societies should promote simpler lifestyles?",
-          // Language preservation
-          "Thousands of languages are endangered, and with them unique cultural knowledge. Some argue that preserving them is impractical in a globalized world. Discuss."
+          { t: 'technology', text: "The increasing use of artificial intelligence in employment raises concerns about job displacement. However, proponents argue it creates new industries. Analyse both positions and evaluate their long-term implications." },
+          { t: 'globalization', text: "While globalization has lifted millions out of poverty, critics argue it widens inequality within nations and erodes local cultures. Assess the validity of these claims." },
+          { t: 'environment', text: "Environmental degradation poses an unprecedented threat to biodiversity. Some maintain that technological innovation alone can resolve this crisis, whereas others contend that fundamental lifestyle changes are necessary." },
+          { t: 'education', text: "Traditional assessment methods, such as examinations, may not accurately measure a student's true ability, whereas continuous assessment could offer a fairer alternative. Discuss this view." },
+          { t: 'urbanization', text: "Rapid urbanization is straining infrastructure in megacities across the developing world. Evaluate the most effective strategies for sustainable urban growth." },
+          { t: 'society', text: "In many nations, ageing populations impose growing burdens on pension systems and healthcare. Analyse the causes and propose viable policy responses." },
+          { t: 'culture', text: "Modern consumer culture encourages excessive materialism, which some argue undermines genuine well-being. To what extent do you agree that societies should promote simpler lifestyles?" },
+          { t: 'culture', text: "Thousands of languages are endangered, and with them unique cultural knowledge. Some argue that preserving them is impractical in a globalized world. Discuss." }
         ]
       },
       code: {
@@ -1569,6 +1550,10 @@
       // Exam module: 'ielts' (1) or 'pte' (2). Every game mode can run in either;
       // it selects the content flavor (IELTS essay prompts vs PTE task types).
       examModule: 'ielts',
+
+      // Topic filter for IELTS Practice: 'all' or a topic key (education,
+      // environment, health, ...). 'all' mixes every topic.
+      topicFilter: 'all',
       
       customText: safeStorage.get('typeforge_custom_text', ''),
 
@@ -1859,7 +1844,8 @@
         const pool = state.examModule === 'ielts'
           ? TEXT_DATA.practice.ielts_medium.concat(TEXT_DATA.practice.ielts_hard)
           : TEXT_DATA.practice.medium;
-        return pool[Math.floor(Math.random() * pool.length)];
+        const p = pool[Math.floor(Math.random() * pool.length)];
+        return typeof p === 'string' ? p : p.text;
       }
       // Academy mode (pte tab): current stage passage, or unlock notice.
       // Stage content is module-aware via pteStages() above.
@@ -1876,7 +1862,17 @@
       const diff = ['easy', 'medium', 'hard'].includes(state.subOption) ? state.subOption : 'medium';
       if (state.examModule === 'ielts') {
         const arr = TEXT_DATA.practice[`ielts_${diff}`] || TEXT_DATA.practice[diff];
-        return arr[Math.floor(Math.random() * arr.length)];
+        // Topic filter: pick from the chosen topic only; 'all' (or a topic
+        // with no passages at this level) mixes everything.
+        if (state.topicFilter && state.topicFilter !== 'all') {
+          const filtered = arr.filter(p => (typeof p === 'string' ? null : p.t) === state.topicFilter);
+          if (filtered.length > 0) {
+            const p = filtered[Math.floor(Math.random() * filtered.length)];
+            return typeof p === 'string' ? p : p.text;
+          }
+        }
+        const p = arr[Math.floor(Math.random() * arr.length)];
+        return typeof p === 'string' ? p : p.text;
       }
       const arr = TEXT_DATA.practice[diff];
       return arr[Math.floor(Math.random() * arr.length)];
@@ -1903,6 +1899,33 @@
           btn.onclick = () => { state.subOption = diff; renderSubOptions(); resetSession(); };
           grp.appendChild(btn);
         });
+        // IELTS module: topic picker row (ALL + topics with content at this level)
+        if (state.examModule === 'ielts') {
+          const sep = document.createElement('span');
+          sep.style.cssText = 'width: 1px; align-self: stretch; background: var(--border-light); margin: 4px 6px;';
+          grp.appendChild(sep);
+
+          const topicLabel = document.createElement('span');
+          topicLabel.style.cssText = 'color: var(--text-muted); font-size: 10px; letter-spacing: 0.1em; padding: 0 8px; text-transform: uppercase; align-self: center;';
+          topicLabel.textContent = 'TOPIC';
+          grp.appendChild(topicLabel);
+
+          const levelArr = TEXT_DATA.practice[`ielts_${state.subOption}`] || [];
+          const topics = [];
+          levelArr.forEach(p => { if (p.t && !topics.includes(p.t)) topics.push(p.t); });
+
+          const mkTopicBtn = (key, label) => {
+            const btn = document.createElement('button');
+            btn.className = `sub-btn ${state.topicFilter === key ? 'active' : ''}`;
+            btn.textContent = label;
+            btn.setAttribute('role', 'radio');
+            btn.setAttribute('aria-checked', state.topicFilter === key ? 'true' : 'false');
+            btn.onclick = () => { state.topicFilter = key; renderSubOptions(); resetSession(); };
+            grp.appendChild(btn);
+          };
+          mkTopicBtn('all', 'ALL');
+          topics.forEach(t => mkTopicBtn(t, t));
+        }
       } else if (state.mode === 'timeattack') {
         [15, 30, 60].forEach((dur) => {
           const btn = document.createElement('button');
