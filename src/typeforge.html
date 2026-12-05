@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TypeForge - Pure Vanilla Multi-Mode Typing Arena</title>
+  <style>
+    /* Zero external dependencies: no font @import. Falls back to system fonts offline. */
+    :root {
+      --bg-dark: #06070d;
+      --bg-card: rgba(15, 16, 22, 0.85);
+      --border-light: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(34, 211, 238, 0.4);
+      --cyan: #22d3ee;
+      --violet: #8b5cf6;
+      --emerald: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --text-main: #f4f4f5;
+      --text-muted: rgba(255, 255, 255, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      user-select: none;
+      position: relative;
+    }
+
+    /* Ambient Glow Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .glow-1 {
+      position: absolute;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120%;
+      height: 70%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(139, 92, 246, 0.15), transparent 60%);
+    }
+    .glow-2 {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 50%;
+      height: 50%;
+      background: radial-gradient(ellipse at top right, rgba(34, 211, 238, 0.12), transparent 60%);
+    }
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* App Container */
+    .app-header, .mode-nav, .controls-bar, main, footer {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border-light);
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(20px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      color: #000;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      box-shadow: 0 0 15px rgba(34, 211, 238, 0.4);
+    }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .brand-subtitle {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .best-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: 20px;
+      padding-left: 20px;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .best-badge span {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-light);
+      font-size: 13px;
+    }
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .stat-val {
+      font-weight: 700;
+      min-width: 2.5ch;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.2s;
+    }
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Mode Navigation */
+    .mode-nav {
+      padding: 12px 24px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .mode-nav::-webkit-scrollbar { display: none; }
+    .mode-flex {
+      display: flex;
+      gap: 8px;
+      min-width: max-content;
+    }
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s;
+    }
+    .mode-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+    .mode-btn.active {
+      background: #fff;
+      color: #000;
+      border-color: #fff;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+    .mode-badge {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .mode-btn.active .mode-badge {
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      padding: 0 24px 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sub-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-light);
+    }
+    .sub-btn {
+      padding: 4px 12px;
+      border-radius: 99px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sub-btn:hover { color: #fff; }
+    .sub-btn.active {
+      background: #fff;
+      color: #000;
+    }
+    .sub-btn.cyan-active.active {
+      background: var(--cyan);
+      color: #000;
+    }
+    .sub-btn.violet-active.active {
+      background: var(--violet);
+      color: #fff;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .btn-toggle {
+      padding: 6px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-toggle.active {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: rgba(251, 191, 36, 0.4);
+      color: var(--amber);
+    }
+    .btn-action {
+      padding: 6px 16px;
+      border-radius: 99px;
+      border: none;
+      background: #fff;
+      color: #000;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-action:hover {
+      background: #e4e4e7;
+    }
+
+    /* Caps Lock Warning */
+    .caps-warning {
+      display: none;
+      text-align: center;
+      margin: 4px auto;
+      padding: 4px 14px;
+      border-radius: 99px;
+      background: var(--amber);
+      color: #000;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      animation: pulse 1.5s infinite;
+      width: max-content;
+    }
+    @keyframes pulse { 50% { opacity: 0.5; } }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 12px 24px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .typing-box-wrapper {
+      width: 100%;
+      max-width: 920px;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      transition: width 0.15s linear;
+    }
+
+    /* Typing Card */
+    .typing-card {
+      position: relative;
+      border-radius: 20px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    
+    .hidden-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .typing-display {
+      padding: 32px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      line-height: 1.85;
+      letter-spacing: -0.01em;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 180px;
+      max-height: 320px;
+      overflow-y: auto;
+      cursor: text;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+
+    /* Char states */
+    .char {
+      color: var(--text-muted);
+      position: relative;
+      transition: color 0.05s ease;
+    }
+    .char.correct {
+      color: var(--emerald);
+    }
+    .char.incorrect {
+      color: var(--red);
+      background: rgba(239, 68, 68, 0.15);
+      border-bottom: 2px solid var(--red);
+      border-radius: 2px;
+    }
+    .char.cursor-at::before {
+      content: '';
+      position: absolute;
+      left: -1px;
+      top: 3px;
+      bottom: 3px;
+      width: 2px;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: cursorBlink 1s infinite;
+    }
+    @keyframes cursorBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    /* Footer hints inside card */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      border-top: 1px solid var(--border-light);
+      background: rgba(0, 0, 0, 0.25);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .kbd-tag {
+      padding: 2px 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      color: #fff;
+      font-size: 10px;
+    }
+
+    /* Custom Text Editor */
+    .custom-edit-area {
+      display: none;
+      padding: 20px;
+      border-bottom: 1px solid var(--border-light);
+      background: rgba(0,0,0,0.3);
+    }
+    .custom-textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border-light);
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      outline: none;
+      resize: vertical;
+    }
+    .custom-textarea:focus { border-color: var(--cyan); }
+
+    /* Falling Words Mode Container */
+    .falling-container {
+      display: none;
+      position: relative;
+      height: 480px;
+      border-radius: 20px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      overflow: hidden;
+      flex-direction: column;
+    }
+    .falling-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border-light);
+      background: rgba(0, 0, 0, 0.3);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+    .falling-stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, rgba(139, 92, 246, 0.08), transparent 70%);
+    }
+    .falling-word {
+      position: absolute;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      transform: translateX(-50%);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+    .falling-word.active-match {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 15px rgba(34, 211, 238, 0.4);
+    }
+    .falling-input-box {
+      padding: 12px 24px;
+      border-top: 1px solid var(--border-light);
+      background: rgba(0, 0, 0, 0.4);
+    }
+    .falling-input {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-light);
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      outline: none;
+    }
+    .falling-input:focus { border-color: var(--cyan); }
+
+    /* Ghost Race Container */
+    .ghost-container {
+      display: none;
+      margin-bottom: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-light);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .track-row {
+      margin-bottom: 10px;
+    }
+    .track-row:last-child { margin-bottom: 0; }
+    .track-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .track-bar {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .track-fill-you {
+      height: 100%;
+      width: 0%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      transition: width 0.1s linear;
+    }
+    .track-fill-ghost {
+      height: 100%;
+      width: 0%;
+      background: var(--violet);
+      box-shadow: 0 0 10px var(--violet);
+      transition: width 0.1s linear;
+    }
+
+    /* Virtual Keyboard Visual */
+    .keyboard-wrapper {
+      margin-top: 20px;
+      border-radius: 16px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(10px);
+      padding: 12px;
+    }
+    .kbd-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .kbd-row:last-child { margin-bottom: 0; }
+    .key {
+      height: 38px;
+      min-width: 38px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.5);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      text-transform: uppercase;
+      transition: all 0.1s ease;
+    }
+    .key.active {
+      background: #fff;
+      color: #000;
+      border-color: #fff;
+      transform: translateY(2px);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+    }
+    .key.next-target {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.4);
+    }
+    .key.space { min-width: 220px; }
+    /* Pause Button */
+    .btn-pause {
+      padding: 6px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-pause.active {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: rgba(251, 191, 36, 0.4);
+      color: var(--amber);
+    }
+    .btn-pause:focus-visible,
+    .mode-btn:focus-visible,
+    .sub-btn:focus-visible,
+    .btn-toggle:focus-visible,
+    .btn-action:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* Pause Overlay */
+    .pause-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(6, 7, 13, 0.7);
+      backdrop-filter: blur(10px);
+      text-align: center;
+      pointer-events: none;
+    }
+    .pause-overlay.open { display: flex; }
+    .pause-overlay .pause-glyph {
+      font-size: 36px;
+      color: var(--cyan);
+      letter-spacing: 0.2em;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.6);
+    }
+    .pause-overlay .pause-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+    .pause-overlay .pause-hint {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    /* Results Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(16px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(135deg, rgba(20, 21, 30, 0.95), rgba(10, 11, 16, 0.98));
+      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.9);
+      padding: 32px;
+      animation: modalPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    /* Accessibility: respect prefers-reduced-motion (kill looping/pulsing animations) */
+    @media (prefers-reduced-motion: reduce) {
+      .char.cursor-at::before, .caps-warning, .modal-card {
+        animation: none;
+      }
+    }
+    @keyframes modalPop {
+      0% { transform: scale(0.92) translateY(10px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .modal-tag {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+    }
+    .modal-title {
+      font-size: 32px;
+      font-weight: 700;
+      margin-top: 4px;
+      line-height: 1;
+    }
+    .modal-subtitle {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-top: 6px;
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .m-stat-box {
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-light);
+      padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .m-stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+    .m-stat-val {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .m-stat-sub {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.3);
+      margin-top: 4px;
+    }
+
+    .chart-box {
+      margin-top: 20px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-light);
+      padding: 12px;
+    }
+    .chart-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    canvas#wpmChart {
+      width: 100%;
+      height: 90px;
+      display: block;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .btn-modal-primary {
+      flex: 1;
+      height: 44px;
+      border-radius: 99px;
+      border: none;
+      background: #fff;
+      color: #000;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-modal-primary:hover { background: #e4e4e7; }
+    .btn-modal-secondary {
+      flex: 1;
+      height: 44px;
+      border-radius: 99px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-modal-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+
+    .kbd-hint {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.15);
+      color: rgba(0, 0, 0, 0.55);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      vertical-align: middle;
+    }
+    .btn-modal-secondary .kbd-hint {
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* Fullscreen Canvas Confetti */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 120;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Glow Background -->
+  <div class="ambient-bg">
+    <div class="glow-1"></div>
+    <div class="glow-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo">TF</div>
+      <div>
+        <div class="brand-title">TypeForge</div>
+        <div class="brand-subtitle">Multi-Mode Arena</div>
+      </div>
+      <div class="best-badge">
+        BEST <span id="headerBestWpm">0 WPM</span>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill">
+        <span class="stat-label">WPM</span>
+        <span class="stat-val" id="liveWpm" style="color: var(--cyan);">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">ACC</span>
+        <span class="stat-val" id="liveAcc" style="color: var(--emerald);">100%</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">TIME</span>
+        <span class="stat-val" id="liveTime" style="color: var(--violet);">0.0s</span>
+      </div>
+      <button class="icon-btn" id="audioToggleBtn" title="Toggle Sound">🔊</button>
+    </div>
+  </header>
+
+  <nav class="mode-nav">
+    <div class="mode-flex" id="modeNavButtons" role="tablist" aria-label="Game mode">
+      <button class="mode-btn active" data-mode="practice">
+        <span>◧</span> Practice <span class="mode-badge">Classic</span>
+      </button>
+      <button class="mode-btn" data-mode="timeattack">
+        <span>◷</span> Time Attack <span class="mode-badge">Sprint</span>
+      </button>
+      <button class="mode-btn" data-mode="falling">
+        <span>⬇</span> Falling Words <span class="mode-badge">Arcade</span>
+      </button>
+      <button class="mode-btn" data-mode="code">
+        <span>&lt;/&gt;</span> Code Sprint <span class="mode-badge">Syntax</span>
+      </button>
+      <button class="mode-btn" data-mode="quote">
+        <span>❞</span> Quote Rush <span class="mode-badge">Wisdom</span>
+      </button>
+      <button class="mode-btn" data-mode="custom">
+        <span>✎</span> Custom <span class="mode-badge">User Text</span>
+      </button>
+      <button class="mode-btn" data-mode="ghost">
+        <span>⚡</span> Ghost Race <span class="mode-badge">Bot Race</span>
+      </button>
+      <button class="mode-btn" data-mode="blind">
+        <span>👁</span> Blind Typing <span class="mode-badge">Stealth</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Controls Bar -->
+  <div class="controls-bar">
+    <div class="sub-group" id="subOptionsGroup" role="radiogroup" aria-label="Mode options">
+      <!-- Dynamic sub options injected by JS -->
+   </div>
+    <div class="sub-group" id="fallingSubOptions" role="group" aria-label="Falling options" style="display:none">
+      <!-- Lives + speed cap sub-options for Falling mode -->
+   </div>
+
+    <div class="action-group">
+      <button class="btn-pause" id="pauseBtn" aria-pressed="false" title="Pause (Space+P)">⏸ Pause</button>
+      <button class="btn-toggle" id="strictModeBtn">Strict: OFF</button>
+      <button class="btn-action" id="restartBtn">↻ Restart <span style="opacity: 0.5; font-size: 10px;">Space+S</span></button>
+      <button class="btn-toggle" id="nextTextBtn">Next →</button>
+    </div>
+  </div>
+
+  <!-- Caps Lock Alert -->
+  <div class="caps-warning" id="capsWarning">CAPS LOCK ON</div>
+
+  <!-- Main View -->
+  <main>
+    <div class="typing-box-wrapper">
+      
+      <!-- Progress Bar -->
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <!-- Ghost Race HUD -->
+      <div class="ghost-container" id="ghostContainer">
+        <div class="track-row">
+          <div class="track-info">
+            <span>YOU (Pace)</span>
+            <span id="ghostYouProgress">0%</span>
+          </div>
+          <div class="track-bar">
+            <div class="track-fill-you" id="ghostYouBar"></div>
+          </div>
+        </div>
+        <div class="track-row">
+          <div class="track-info">
+            <span id="ghostBotLabel">GHOST BOT (60 WPM)</span>
+            <span id="ghostBotProgress">0%</span>
+          </div>
+          <div class="track-bar">
+            <div class="track-fill-ghost" id="ghostBotBar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Text Typing Card -->
+      <div class="typing-card" id="typingCard">
+        <input type="text" class="hidden-input" id="hiddenInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        
+        <!-- Custom Edit Box -->
+        <div class="custom-edit-area" id="customEditArea">
+          <textarea class="custom-textarea" id="customTextInput" placeholder="Paste your paragraph, code, or quotes here..."></textarea>
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <button class="btn-action" id="saveCustomBtn">Start Typing Custom Passage</button>
+          </div>
+        </div>
+
+        <!-- Text Display -->
+        <div class="typing-display" id="typingDisplay"></div>
+
+        <div class="card-footer">
+          <span>Focus • Type • Flow • Hold <span class="kbd-tag">Space</span> + <span class="kbd-tag">S</span> to restart</span>
+          <span id="charCountFooter">0 correct • 0 miss • 0 CPM</span>
+       </div>
+        <div class="pause-overlay" id="typingPauseOverlay" aria-live="polite">
+          <div class="pause-glyph">⏸</div>
+          <div class="pause-label">Paused</div>
+          <div class="pause-hint">Press P or click Resume</div>
+       </div>
+     </div>
+
+      <!-- Falling Words Mode -->
+      <div class="falling-container" id="fallingContainer">
+        <div class="falling-header">
+          <div>SCORE: <b id="fallingScore" style="color: var(--cyan);">0</b></div>
+          <div>LIVES: <b id="fallingLives" style="color: var(--red);">♥♥♥</b></div>
+          <div>STAGE: <b id="fallingStageHud" style="color: var(--amber);">1</b></div>
+          <div>BEST: <b id="fallingBest" style="color: var(--violet);">0</b></div>
+       </div>
+        <div class="falling-stage" id="fallingStage">
+          <!-- Falling word DOMs created dynamically -->
+        </div>
+        <div class="falling-input-box">
+          <input type="text" class="falling-input" id="fallingInput" placeholder="type words to destroy..." />
+      </div>
+        <div class="pause-overlay" id="fallingPauseOverlay" aria-live="polite">
+          <div class="pause-glyph">⏸</div>
+          <div class="pause-label">Paused</div>
+          <div class="pause-hint">Press P or click Resume</div>
+       </div>
+      </div>
+
+      <!-- Keyboard Visual -->
+      <div class="keyboard-wrapper">
+        <div class="kbd-row" id="kbdRow1"></div>
+        <div class="kbd-row" id="kbdRow2"></div>
+        <div class="kbd-row" id="kbdRow3"></div>
+        <div class="kbd-row" id="kbdRow4">
+          <div class="key space" data-key=" ">SPACE</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Results Modal -->
+  <div class="modal-backdrop" id="resultsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-tag">Session Complete</div>
+          <div class="modal-title" id="mTitle">98 WPM</div>
+          <div class="modal-subtitle" id="mSubtitle">99.2% accuracy • 15.4s</div>
+        </div>
+        <button class="icon-btn" id="closeModalBtn">✕</button>
+      </div>
+
+      <div class="modal-grid">
+        <div class="m-stat-box">
+          <div class="m-stat-label">WPM</div>
+          <div class="m-stat-val" id="mWpm" style="color: var(--cyan);">0</div>
+          <div class="m-stat-sub" id="mBestWpmSub">best 0</div>
+        </div>
+        <div class="m-stat-box">
+          <div class="m-stat-label">Accuracy</div>
+          <div class="m-stat-val" id="mAcc" style="color: var(--emerald);">100%</div>
+          <div class="m-stat-sub" id="mAccSub">0✓ 0✗</div>
+        </div>
+        <div class="m-stat-box">
+          <div class="m-stat-label">Raw / CPM</div>
+          <div class="m-stat-val" id="mRaw" style="color: var(--violet);">0</div>
+          <div class="m-stat-sub" id="mCpmSub">0 CPM</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-title">
+          <span>WPM Progression Over Time</span>
+          <span id="chartPointsCount">0s</span>
+        </div>
+        <canvas id="wpmChart"></canvas>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-modal-primary" id="mPlayAgainBtn">Play Again ↻ <span class="kbd-hint">Enter</span></button>
+        <button class="btn-modal-secondary" id="mNextModeBtn">Next Mode → <span class="kbd-hint">⇧ Enter</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       TYPEFORGE - PURE VANILLA JAVASCRIPT ENGINE
+       ========================================================================== */
+
+    // Passage Libraries
+    const TEXT_DATA = {
+      practice: {
+        easy: [
+          "The quick brown fox jumps over the lazy dog. Simple words build speed and muscle memory with ease.",
+          "Clear thinking produces clear writing, and clear writing produces clear action in every endeavour.",
+          "Keep your eyes on the screen and trust your fingers. Daily practice brings speed and precision."
+        ],
+        medium: [
+          "Technology continues to reshape our world at an exponential rate. Mastery over keyboard input remains one of the most fundamental skills for developers, creators, and modern knowledge workers.",
+          "In computer science, optimal algorithms minimize unnecessary computations. Similarly, touch typing reduces cognitive friction when translating thoughts into structured code.",
+          "Success in software design stems from continuous refactoring, attention to edge cases, and building modular systems that scale seamlessly under high load."
+        ],
+        hard: [
+          "Asynchronous event loops, non-blocking I/O primitives, and memory alignment considerations govern high-throughput systems architecture. Precision in typing technical syntax reduces syntax errors during live debugging.",
+          "Quantum computing paradigm shifts rely on superposition and entanglement (Ψ = α|0⟩ + β|1⟩), redefining cryptographic boundaries, algorithmic complexity, and mathematical optimization frameworks.",
+          "The pragmatic programmer values orthogonal system components, DRY principles (Don't Repeat Yourself), robust test coverage, and elegant error boundaries across asynchronous microservices."
+        ]
+      },
+      code: {
+        js: [
+          "async function fetchUserData(userId) {\n  try {\n    const response = await fetch(`/api/users/${userId}`);\n    if (!response.ok) throw new Error('User not found');\n    return await response.json();\n  } catch (err) {\n    console.error(err.message);\n  }\n}",
+          "const calculateMetrics = (dataset) => {\n  const sum = dataset.reduce((acc, val) => acc + val, 0);\n  const avg = sum / dataset.length;\n  return { sum, avg, max: Math.max(...dataset) };\n};",
+          "class EventEmitter {\n  constructor() { this.events = {}; }\n  on(event, listener) {\n    (this.events[event] = this.events[event] || []).push(listener);\n  }\n  emit(event, ...args) {\n    (this.events[event] || []).forEach(fn => fn(...args));\n  }\n}"
+        ],
+        py: [
+          "def fibonacci_generator(limit: int):\n    a, b = 0, 1\n    while a < limit:\n        yield a\n        a, b = b, a + b\n\nresults = list(fibonacci_generator(100))\nprint(f'Generated {len(results)} items')",
+          "import asyncio\n\nasync def worker(name: str, delay: float):\n    await asyncio.sleep(delay)\n    return f'Task {name} completed in {delay}s'\n\nasyncio.run(worker('A', 1.5))",
+          "@dataclass(frozen=True)\nclass Point:\n    x: float\n    y: float\n    \n    def distance(self, other: 'Point') -> float:\n        return math.hypot(self.x - other.x, self.y - other.y)"
+        ],
+        react: [
+          "import React, { useState, useEffect } from 'react';\n\nexport const Counter = ({ initialCount = 0 }) => {\n  const [count, setCount] = useState(initialCount);\n  useEffect(() => {\n    document.title = `Count: ${count}`;\n  }, [count]);\n  return <button onClick={() => setCount(c => c + 1)}>Val: {count}</button>;\n};",
+          "const useDebounce = (value, delay) => {\n  const [debouncedValue, setDebouncedValue] = useState(value);\n  useEffect(() => {\n    const handler = setTimeout(() => setDebouncedValue(value), delay);\n    return () => clearTimeout(handler);\n  }, [value, delay]);\n  return debouncedValue;\n};"
+        ],
+        css: [
+          ".glass-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  background: rgba(255, 255, 255, 0.05);\n  backdrop-filter: blur(16px);\n  border: 1px solid rgba(255, 255, 255, 0.1);\n  border-radius: 20px;\n  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);\n}",
+          "@keyframes pulseGlow {\n  0%, 100% { transform: scale(1); opacity: 0.8; }\n  50% { transform: scale(1.05); opacity: 1; filter: drop-shadow(0 0 10px #22d3ee); }\n}"
+        ],
+        cpp: [
+          "#include <iostream>\n#include <vector>\n#include <algorithm>\n\ntemplate <typename T>\nvoid quicksort(std::vector<T>& arr, int left, int right) {\n    if (left >= right) return;\n    T pivot = arr[(left + right) / 2];\n    // Partition logic...\n}"
+        ]
+      },
+      quote: [
+        "The only way to do great work is to love what you do. - Steve Jobs",
+        "Talk is cheap. Show me the code. - Linus Torvalds",
+        "Programs must be written for people to read, and only incidentally for machines to execute. - Harold Abelson",
+        "Any fool can write code that a computer can understand. Good programmers write code that humans can understand. - Martin Fowler",
+        "Simplicity is prerequisite for reliability. - Edsger W. Dijkstra",
+        "The best error message is the one that never shows up. - Thomas Fuchs",
+        "Experience is the name everyone gives to their mistakes. - Oscar Wilde"
+      ],
+      fallingWords: [
+        "function", "variable", "async", "await", "promise", "closure", "prototype",
+        "callback", "array", "object", "component", "render", "state", "effect",
+        "memo", "ref", "context", "portal", "hydrate", "compile", "binary", "search",
+        "sort", "graph", "queue", "stack", "heap", "tree", "hash", "cache", "neon",
+        "glass", "cyber", "forge", "pixel", "vector", "syntax", "debug", "deploy",
+        "commit", "rocket", "orbit", "quantum", "photon", "nebula", "matrix", "cipher",
+        "token", "stream", "buffer", "lambda", "kernel", "thread", "daemon", "virtual"
+      ]
+    };
+
+    // Safe storage helpers (localStorage throws in Safari private mode / blocked contexts)
+    const safeStorage = {
+      get(key, fallback = null) {
+        try {
+          const v = localStorage.getItem(key);
+          return v === null ? fallback : v;
+        } catch (e) {
+          return fallback;
+        }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem(key, value);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+    };
+
+    // Global App State
+    const state = {
+      mode: 'practice',          // practice, timeattack, falling, code, quote, custom, ghost, blind
+      subOption: 'medium',       // difficulty, duration (15/30/60), language (js/py/react/css/cpp), or ghost WPM (40/60/80/100/120)
+      strictMode: false,
+      isMuted: safeStorage.get('typeforge_muted') === 'true',
+      
+      targetText: '',
+      typedInput: '',
+      startTime: null,
+      timerInterval: null,
+      isCompleted: false,
+      wpmHistory: [],
+      errorCount: 0,
+
+      // Pause state (universal across modes)
+      isPaused: false,
+      pausedAccumMs: 0,   // total ms spent paused across this session
+      keyboardFocusIdx: -1, // roving tabindex index for mode/sub picker
+      spaceHeldSince: 0,    // performance.now() when Space was pressed (for Space+S combo)
+
+      
+      // Falling mode state
+      falling: {
+        score: 0,
+        lives: 10,
+        maxLives: 10,             // starting lives for the current session (from subOption)
+        words: [],
+        animFrame: null,
+        lastSpawn: 0,
+        spawnInterval: 1500,    // ms, current effective spawn interval
+        speedMultiplier: 1,     // current effective fall-speed multiplier
+        stage: 1,               // current stage (1..4)
+        cadenceSamples: [],     // [{t: msSinceEpoch, count: 1}] keystroke stamps
+        cps: 0,                 // current effective chars-per-second
+        lastInputAt: 0,         // performance.now() of last successful keystroke
+      },
+      
+      // Ghost mode state
+      ghost: {
+        targetWpm: 60,
+        ghostChars: 0
+      },
+      
+      customText: safeStorage.get('typeforge_custom_text', ''),
+
+      // Falling mode selectors
+      fallingStartLives: 10,  // 5 | 10 | 20
+      fallingSpeedCap: 0     // 0 = off (no cap), 1..4 = cap stage
+    };
+
+    // DOM References
+    const elements = {
+      hiddenInput: document.getElementById('hiddenInput'),
+      typingDisplay: document.getElementById('typingDisplay'),
+      typingCard: document.getElementById('typingCard'),
+      typingPauseOverlay: document.getElementById('typingPauseOverlay'),
+      progressFill: document.getElementById('progressFill'),
+      charCountFooter: document.getElementById('charCountFooter'),
+
+      liveWpm: document.getElementById('liveWpm'),
+      liveAcc: document.getElementById('liveAcc'),
+      liveTime: document.getElementById('liveTime'),
+      headerBestWpm: document.getElementById('headerBestWpm'),
+
+      modeNavButtons: document.getElementById('modeNavButtons'),
+      subOptionsGroup: document.getElementById('subOptionsGroup'),
+      fallingSubOptions: document.getElementById('fallingSubOptions'),
+      strictModeBtn: document.getElementById('strictModeBtn'),
+      restartBtn: document.getElementById('restartBtn'),
+      nextTextBtn: document.getElementById('nextTextBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      audioToggleBtn: document.getElementById('audioToggleBtn'),
+      capsWarning: document.getElementById('capsWarning'),
+      
+      customEditArea: document.getElementById('customEditArea'),
+      customTextInput: document.getElementById('customTextInput'),
+      saveCustomBtn: document.getElementById('saveCustomBtn'),
+      
+      fallingContainer: document.getElementById('fallingContainer'),
+      fallingStage: document.getElementById('fallingStage'),
+      fallingInput: document.getElementById('fallingInput'),
+      fallingScore: document.getElementById('fallingScore'),
+      fallingLives: document.getElementById('fallingLives'),
+      fallingBest: document.getElementById('fallingBest'),
+      fallingStageHud: document.getElementById('fallingStageHud'),
+      fallingPauseOverlay: document.getElementById('fallingPauseOverlay'),
+      
+      ghostContainer: document.getElementById('ghostContainer'),
+      ghostYouBar: document.getElementById('ghostYouBar'),
+      ghostYouProgress: document.getElementById('ghostYouProgress'),
+      ghostBotBar: document.getElementById('ghostBotBar'),
+      ghostBotProgress: document.getElementById('ghostBotProgress'),
+      ghostBotLabel: document.getElementById('ghostBotLabel'),
+      
+      resultsModal: document.getElementById('resultsModal'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      mTitle: document.getElementById('mTitle'),
+      mSubtitle: document.getElementById('mSubtitle'),
+      mWpm: document.getElementById('mWpm'),
+      mBestWpmSub: document.getElementById('mBestWpmSub'),
+      mAcc: document.getElementById('mAcc'),
+      mAccSub: document.getElementById('mAccSub'),
+      mRaw: document.getElementById('mRaw'),
+      mCpmSub: document.getElementById('mCpmSub'),
+      chartPointsCount: document.getElementById('chartPointsCount'),
+      wpmChart: document.getElementById('wpmChart'),
+      mPlayAgainBtn: document.getElementById('mPlayAgainBtn'),
+      mNextModeBtn: document.getElementById('mNextModeBtn')
+    };
+
+    // Sound Synthesizer (Web Audio API)
+    let audioCtx = null;
+    function playAudio(type) {
+      if (state.isMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600 + Math.random() * 300, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (type === 'destroy') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (type === 'victory') {
+          // Arpeggio C5 E5 G5 C6
+          [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(0.08, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.2);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.08);
+            o.stop(now + idx * 0.08 + 0.22);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // Keyboard Visual Layout Initialization
+    const KBD_LAYOUT = [
+      ['q','w','e','r','t','y','u','i','o','p'],
+      ['a','s','d','f','g','h','j','k','l'],
+      ['z','x','c','v','b','n','m']
+    ];
+
+    function initKeyboard() {
+      [1, 2, 3].forEach((rowNum) => {
+        const rowEl = document.getElementById(`kbdRow${rowNum}`);
+        rowEl.innerHTML = '';
+        KBD_LAYOUT[rowNum - 1].forEach((k) => {
+          const keyEl = document.createElement('div');
+          keyEl.className = 'key';
+          keyEl.dataset.key = k;
+          keyEl.textContent = k;
+          rowEl.appendChild(keyEl);
+        });
+      });
+    }
+
+    function highlightKeyboardKey(keyChar) {
+      document.querySelectorAll('.key').forEach(k => {
+        k.classList.remove('active');
+      });
+      if (!keyChar) return;
+      const lower = keyChar.toLowerCase();
+      const target = document.querySelector(`.key[data-key="${lower}"]`);
+      if (target) {
+        target.classList.add('active');
+        setTimeout(() => target.classList.remove('active'), 120);
+      }
+    }
+
+    function updateNextKeyHighlight() {
+      document.querySelectorAll('.key').forEach(k => k.classList.remove('next-target'));
+      if (state.mode === 'falling' || state.isCompleted) return;
+      const nextChar = state.targetText[state.typedInput.length];
+      if (nextChar) {
+        const lower = nextChar.toLowerCase();
+        const target = document.querySelector(`.key[data-key="${lower}"]`);
+        if (target) target.classList.add('next-target');
+      }
+    }
+
+    // High Score Persistence
+    function getBestScoreKey() {
+      return `typeforge_best_${state.mode}_${state.subOption}`;
+    }
+    function getBestScore() {
+      return parseInt(safeStorage.get(getBestScoreKey(), '0'), 10);
+    }
+    function saveBestScore(score) {
+      const current = getBestScore();
+      if (score > current) {
+        safeStorage.set(getBestScoreKey(), score.toString());
+        return true; // PB achieved!
+      }
+      return false;
+    }
+    function updateBestHeader() {
+      elements.headerBestWpm.textContent = `${getBestScore()} WPM`;
+    }
+
+    // Passages Picker
+    function getRandomPassage() {
+      if (state.mode === 'custom') {
+        return state.customText || "Paste your own text above and press Start to begin your custom session.";
+      }
+      if (state.mode === 'quote') {
+        const arr = TEXT_DATA.quote;
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+      if (state.mode === 'code') {
+        const lang = state.subOption || 'js';
+        const arr = TEXT_DATA.code[lang] || TEXT_DATA.code.js;
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+      if (state.mode === 'timeattack') {
+        const arr = TEXT_DATA.practice.medium;
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+      // practice, ghost, blind
+      const diff = ['easy', 'medium', 'hard'].includes(state.subOption) ? state.subOption : 'medium';
+      const arr = TEXT_DATA.practice[diff];
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // UI Sub-options render
+    // Roving tabindex: only one item in a group is tabbable; arrow keys move focus.
+    function applyRovingTabindex(container, selector, preferredActive) {
+      const items = Array.from(container.querySelectorAll(selector));
+      const idx = Math.min(Math.max(preferredActive || 0, 0), Math.max(items.length - 1, 0));
+      items.forEach((el, i) => el.setAttribute('tabindex', i === idx ? '0' : '-1'));
+    }
+
+    // UI Sub-options render
+    function renderSubOptions() {
+      const grp = elements.subOptionsGroup;
+      grp.innerHTML = '';
+
+      if (['practice', 'blind'].includes(state.mode)) {
+        ['easy', 'medium', 'hard'].forEach((diff) => {
+          const btn = document.createElement('button');
+          btn.className = `sub-btn ${state.subOption === diff ? 'active' : ''}`;
+          btn.textContent = diff;
+          btn.onclick = () => { state.subOption = diff; renderSubOptions(); resetSession(); };
+          grp.appendChild(btn);
+        });
+      } else if (state.mode === 'timeattack') {
+        [15, 30, 60].forEach((dur) => {
+          const btn = document.createElement('button');
+          btn.className = `sub-btn cyan-active ${state.subOption == dur ? 'active' : ''}`;
+          btn.textContent = `${dur}s`;
+          btn.onclick = () => { state.subOption = dur; renderSubOptions(); resetSession(); };
+          grp.appendChild(btn);
+        });
+      } else if (state.mode === 'code') {
+        ['js', 'py', 'react', 'css', 'cpp'].forEach((lang) => {
+          const btn = document.createElement('button');
+          btn.className = `sub-btn violet-active ${state.subOption === lang ? 'active' : ''}`;
+          btn.textContent = lang;
+          btn.onclick = () => { state.subOption = lang; renderSubOptions(); resetSession(); };
+          grp.appendChild(btn);
+        });
+      } else if (state.mode === 'ghost') {
+        [40, 60, 80, 100, 120].forEach((wpm) => {
+          const btn = document.createElement('button');
+          btn.className = `sub-btn cyan-active ${state.subOption == wpm ? 'active' : ''}`;
+          btn.textContent = `${wpm} WPM`;
+          btn.onclick = () => { state.subOption = wpm; state.ghost.targetWpm = wpm; renderSubOptions(); resetSession(); };
+          grp.appendChild(btn);
+        });
+      } else if (state.mode === 'custom') {
+        const editBtn = document.createElement('button');
+        editBtn.className = 'sub-btn active';
+        editBtn.textContent = '✎ Edit Passage';
+        editBtn.onclick = () => {
+          elements.customEditArea.style.display = elements.customEditArea.style.display === 'block' ? 'none' : 'block';
+        };
+        editBtn.setAttribute('role', 'radio');
+        editBtn.setAttribute('aria-checked', 'true');
+        editBtn.setAttribute('tabindex', '0');
+        grp.appendChild(editBtn);
+      } else if (state.mode === 'falling') {
+        // Falling uses a dedicated secondary sub-options group (lives + speed cap).
+        // Hide the primary group to avoid empty placeholder.
+        grp.style.display = 'none';
+      } else {
+        grp.style.display = '';
+      }
+
+      if (state.mode !== 'falling') {
+        // Decorate sub buttons as a radio group + apply roving tabindex.
+        const subBtns = grp.querySelectorAll('.sub-btn');
+        subBtns.forEach((btn, idx) => {
+          if (!btn.hasAttribute('role')) btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', btn.classList.contains('active') ? 'true' : 'false');
+        });
+        const activeIdx = Array.from(subBtns).findIndex(b => b.classList.contains('active'));
+        applyRovingTabindex(grp, '.sub-btn', activeIdx >= 0 ? activeIdx : 0);
+      }
+
+      renderFallingSubOptions();
+    }
+
+    function renderFallingSubOptions() {
+      const grp = elements.fallingSubOptions;
+      if (!grp) return;
+      grp.innerHTML = '';
+      if (state.mode !== 'falling') {
+        grp.style.display = 'none';
+        return;
+      }
+      grp.style.display = '';
+
+      // Lives sub-group
+      const livesLabel = document.createElement('span');
+      livesLabel.style.cssText = 'color: var(--text-muted); font-size: 10px; letter-spacing: 0.1em; padding: 0 8px; text-transform: uppercase; align-self: center;';
+      livesLabel.textContent = 'LIVES';
+      grp.appendChild(livesLabel);
+      [5, 10, 20].forEach((n) => {
+        const btn = document.createElement('button');
+        btn.className = `sub-btn ${state.fallingStartLives === n ? 'active' : ''}`;
+        btn.textContent = String(n);
+        btn.dataset.lives = String(n);
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', state.fallingStartLives === n ? 'true' : 'false');
+        btn.onclick = () => { state.fallingStartLives = n; renderFallingSubOptions(); resetSession(); };
+        grp.appendChild(btn);
+      });
+
+      // Separator
+      const sep = document.createElement('span');
+      sep.style.cssText = 'width: 1px; align-self: stretch; background: var(--border-light); margin: 4px 6px;';
+      grp.appendChild(sep);
+
+      // Speed cap sub-group
+      const capLabel = document.createElement('span');
+      capLabel.style.cssText = 'color: var(--text-muted); font-size: 10px; letter-spacing: 0.1em; padding: 0 8px; text-transform: uppercase; align-self: center;';
+      capLabel.textContent = 'CAP';
+      grp.appendChild(capLabel);
+      [{v:0,l:'OFF'},{v:1,l:'1'},{v:2,l:'2'},{v:3,l:'3'},{v:4,l:'4'}].forEach((c) => {
+        const btn = document.createElement('button');
+        btn.className = `sub-btn ${state.fallingSpeedCap === c.v ? 'active' : ''}`;
+        btn.textContent = c.l;
+        btn.dataset.cap = String(c.v);
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', state.fallingSpeedCap === c.v ? 'true' : 'false');
+        btn.onclick = () => { state.fallingSpeedCap = c.v; renderFallingSubOptions(); resetSession(); };
+        grp.appendChild(btn);
+      });
+
+      // Roving tabindex for the falling group
+      const allBtns = grp.querySelectorAll('.sub-btn');
+      const activeIdx = Array.from(allBtns).findIndex(b => b.classList.contains('active'));
+      applyRovingTabindex(grp, '.sub-btn', activeIdx >= 0 ? activeIdx : 0);
+    }
+
+    // Reset / Initialize Session
+    function resetSession() {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+      state.startTime = null;
+      state.isCompleted = false;
+      state.typedInput = '';
+      state.wpmHistory = [];
+      state.errorCount = 0;
+      state.pausedAccumMs = 0;
+      state.pauseStartedAt = 0;
+      state.isPaused = false;
+
+      updateBestHeader();
+
+      // Show/Hide containers based on mode
+      if (state.mode === 'falling') {
+        elements.typingCard.style.display = 'none';
+        elements.ghostContainer.style.display = 'none';
+        elements.fallingContainer.style.display = 'flex';
+        initFallingMode();
+      } else {
+        elements.fallingContainer.style.display = 'none';
+        elements.typingCard.style.display = 'block';
+        
+        if (state.mode === 'ghost') {
+          elements.ghostContainer.style.display = 'block';
+          state.ghost.targetWpm = parseInt(state.subOption, 10) || 60;
+          elements.ghostBotLabel.textContent = `GHOST BOT (${state.ghost.targetWpm} WPM)`;
+          updateGhostHUD(0, 0);
+        } else {
+          elements.ghostContainer.style.display = 'none';
+        }
+
+        state.targetText = getRandomPassage();
+        elements.hiddenInput.value = '';
+        renderTypingText();
+        updateProgress();
+        updateStats(0);
+        setTimeout(() => elements.hiddenInput.focus(), 50);
+      }
+
+      updateNextKeyHighlight();
+      setPauseUI(false);
+    }
+
+    // Render Typing Text Spans
+    function renderTypingText() {
+      const disp = elements.typingDisplay;
+      disp.innerHTML = '';
+
+      const isBlind = (state.mode === 'blind');
+      const text = state.targetText;
+      const typed = state.typedInput;
+
+      for (let i = 0; i < text.length; i++) {
+        const span = document.createElement('span');
+        span.className = 'char';
+
+        const charVal = isBlind ? '•' : text[i];
+        span.textContent = charVal;
+
+        if (i < typed.length) {
+          if (typed[i] === text[i]) {
+            span.classList.add('correct');
+          } else {
+            span.classList.add('incorrect');
+            if (isBlind) span.textContent = text[i]; // reveal wrong char on miss
+          }
+        } else if (i === typed.length && !state.isCompleted) {
+          span.classList.add('cursor-at');
+        }
+
+        disp.appendChild(span);
+      }
+
+      // Auto-scroll active line into view
+      const activeSpan = disp.querySelector('.cursor-at');
+      if (activeSpan) {
+        const topPos = activeSpan.offsetTop - disp.offsetTop;
+        if (topPos > disp.clientHeight - 60) {
+          disp.scrollTop = topPos - 60;
+        } else if (topPos < disp.scrollTop) {
+          disp.scrollTop = Math.max(0, topPos - 20);
+        }
+      }
+    }
+
+    // Live Metrics Calculations
+    function computeMetrics(elapsedSec) {
+      let correct = 0;
+      let incorrect = 0;
+      const typed = state.typedInput;
+      const target = state.targetText;
+
+      for (let i = 0; i < typed.length; i++) {
+        if (typed[i] === target[i]) correct++;
+        else incorrect++;
+      }
+
+      const minutes = Math.max(elapsedSec / 60, 0.001);
+      const wpm = Math.round((correct / 5) / minutes);
+      const rawWpm = Math.round((typed.length / 5) / minutes);
+      const cpm = Math.round(correct / minutes);
+      const accuracy = typed.length > 0 ? Math.round((correct / typed.length) * 100) : 100;
+      const progress = Math.min(100, Math.round((typed.length / target.length) * 100));
+
+      return { wpm, rawWpm, cpm, accuracy, progress, correct, incorrect };
+    }
+
+    function updateProgress() {
+      const { progress, correct, incorrect, cpm } = computeMetrics(getElapsedSeconds());
+      elements.progressFill.style.width = `${progress}%`;
+      elements.charCountFooter.textContent = `${correct} correct • ${incorrect} miss • ${cpm} CPM`;
+    }
+
+    function getElapsedSeconds() {
+      if (!state.startTime) return 0;
+      const live = state.isPaused
+        ? (state.pauseStartedAt - state.startTime - state.pausedAccumMs)
+        : (Date.now() - state.startTime - state.pausedAccumMs);
+      return Math.max(0, live / 1000);
+    }
+
+    function updateStats(elapsedSec) {
+      const { wpm, accuracy } = computeMetrics(elapsedSec);
+      elements.liveWpm.textContent = wpm;
+      elements.liveAcc.textContent = `${accuracy}%`;
+      elements.liveAcc.style.color = accuracy < 85 ? 'var(--red)' : 'var(--emerald)';
+
+      if (state.mode === 'timeattack') {
+        const limit = parseInt(state.subOption, 10) || 30;
+        const remain = Math.max(0, limit - elapsedSec);
+        elements.liveTime.textContent = `${Math.ceil(remain)}s`;
+      } else {
+        elements.liveTime.textContent = `${elapsedSec.toFixed(1)}s`;
+      }
+    }
+
+    // Timer Loop
+    function startTimerIfNeeded() {
+      if (state.startTime || state.isCompleted) return;
+      state.startTime = Date.now();
+      state.timerInterval = setInterval(() => {
+        if (state.isPaused) return;
+        const elapsed = getElapsedSeconds();
+        updateStats(elapsed);
+
+        // Record WPM timeline
+        const { wpm } = computeMetrics(elapsed);
+        state.wpmHistory.push(wpm);
+        if (state.wpmHistory.length > 60) state.wpmHistory.shift();
+
+        // Ghost mode progress
+        if (state.mode === 'ghost') {
+          const ghostCharsTotal = (state.ghost.targetWpm * 5) * (elapsed / 60);
+          const ghostPct = Math.min(100, Math.round((ghostCharsTotal / state.targetText.length) * 100));
+          const youPct = Math.min(100, Math.round((state.typedInput.length / state.targetText.length) * 100));
+          updateGhostHUD(youPct, ghostPct);
+
+          if (ghostPct >= 100 && youPct < 100) {
+            completeSession();
+          }
+        }
+
+        // Time Attack countdown expiration
+        if (state.mode === 'timeattack') {
+          const limit = parseInt(state.subOption, 10) || 30;
+          if (limit - elapsed <= 0) {
+            completeSession();
+          }
+        }
+      }, 100);
+    }
+
+    function updateGhostHUD(youPct, ghostPct) {
+      elements.ghostYouBar.style.width = `${youPct}%`;
+      elements.ghostYouProgress.textContent = `${youPct}%`;
+      elements.ghostBotBar.style.width = `${ghostPct}%`;
+      elements.ghostBotProgress.textContent = `${ghostPct}%`;
+    }
+
+    /* ==========================================================================
+       PAUSE / RESUME
+       ========================================================================== */
+    function setPauseUI(paused) {
+      const overlayTyping = elements.typingPauseOverlay;
+      const overlayFalling = elements.fallingPauseOverlay;
+      const btn = elements.pauseBtn;
+      const isFalling = state.mode === 'falling';
+
+      if (overlayTyping) overlayTyping.classList.toggle('open', paused && !isFalling);
+      if (overlayFalling) overlayFalling.classList.toggle('open', paused && isFalling);
+      if (btn) {
+        btn.classList.toggle('active', paused);
+        btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        btn.textContent = paused ? '▶ Resume' : '⏸ Pause';
+      }
+
+      if (paused) {
+        elements.hiddenInput.blur();
+        elements.fallingInput.blur();
+      } else if (state.mode === 'falling') {
+        elements.fallingInput.focus();
+      } else {
+        setTimeout(() => elements.hiddenInput.focus(), 50);
+      }
+    }
+
+    function togglePause(force) {
+      const next = (typeof force === 'boolean') ? force : !state.isPaused;
+      if (next === state.isPaused) {
+        setPauseUI(state.isPaused);
+        return;
+      }
+
+      if (next) {
+        state.isPaused = true;
+        state.pauseStartedAt = performance.now();
+      } else {
+        state.pausedAccumMs += performance.now() - state.pauseStartedAt;
+        // Re-anchor spawn timer so paused gap doesn't count toward next spawn.
+        if (state.mode === 'falling') {
+          state.falling.lastSpawn = Date.now();
+        }
+        state.isPaused = false;
+      }
+      setPauseUI(state.isPaused);
+    }
+
+
+    // Complete Session & Results
+    function completeSession() {
+      if (state.isCompleted) return;
+      state.isCompleted = true;
+      clearInterval(state.timerInterval);
+
+      const elapsed = getElapsedSeconds();
+      const metrics = computeMetrics(elapsed);
+
+      playAudio('victory');
+
+      // Check Personal Best
+      const isPb = saveBestScore(metrics.wpm);
+      if (isPb) triggerConfetti();
+
+      // Populate Modal
+      elements.mTitle.textContent = `${metrics.wpm} WPM`;
+      elements.mSubtitle.textContent = `${metrics.accuracy}% accuracy • ${elapsed.toFixed(1)}s`;
+      elements.mWpm.textContent = metrics.wpm;
+      elements.mBestWpmSub.textContent = `best ${getBestScore()} WPM ${isPb ? '🎉 PB!' : ''}`;
+      elements.mAcc.textContent = `${metrics.accuracy}%`;
+      elements.mAccSub.textContent = `${metrics.correct}✓ ${metrics.incorrect}✗`;
+      elements.mRaw.textContent = metrics.rawWpm;
+      elements.mCpmSub.textContent = `${metrics.cpm} CPM`;
+      elements.chartPointsCount.textContent = `${state.wpmHistory.length}s history`;
+
+      renderWpmChart();
+      elements.resultsModal.classList.add('open');
+    }
+
+    // Canvas WPM Chart Renderer
+    function renderWpmChart() {
+      const canvas = elements.wpmChart;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth * dpr;
+      const height = canvas.clientHeight * dpr;
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const data = state.wpmHistory;
+      if (data.length < 2) return;
+
+      const maxVal = Math.max(...data, 20);
+      const minVal = Math.min(...data, 0);
+      const range = maxVal - minVal || 1;
+
+      // Draw grid lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1 * dpr;
+      for (let i = 0; i <= 3; i++) {
+        const y = (height / 3) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+      }
+
+      // Draw smooth WPM line
+      ctx.beginPath();
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 3 * dpr;
+      ctx.lineJoin = 'round';
+
+      data.forEach((val, idx) => {
+        const x = (idx / (data.length - 1)) * width;
+        const y = height - ((val - minVal) / range) * (height * 0.75) - (height * 0.1);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Area Gradient Fill
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, 'rgba(34, 211, 238, 0.3)');
+      grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    /* ==========================================================================
+       FALLING WORDS ARCADE MODE ENGINE
+       ========================================================================== */
+    // Falling Words stage table: index = stage - 1
+    // Human-input cadence drives spawn interval + per-word fall speed.
+    const FALLING_STAGES = [
+      { stage: 1, label: 'BASELINE', cpsMin: 0,  cpsMax: 2.0, spawnMs: 1500, fallSpeedMin: 0.8, fallSpeedMax: 1.4 },
+      { stage: 2, label: 'STEADY',   cpsMin: 2.0, cpsMax: 4.5, spawnMs: 1100, fallSpeedMin: 1.2, fallSpeedMax: 1.9 },
+      { stage: 3, label: 'FLOW',     cpsMin: 4.5, cpsMax: 7.5, spawnMs: 750,  fallSpeedMin: 1.7, fallSpeedMax: 2.5 },
+      { stage: 4, label: 'TURBO',    cpsMin: 7.5, cpsMax: Infinity, spawnMs: 500, fallSpeedMin: 2.4, fallSpeedMax: 3.4 }
+    ];
+    const CADENCE_WINDOW_MS = 3000;  // rolling window for CPS measurement
+    const IDLE_DECAY_PER_S  = 0.5;   // 50% per second of silence
+    const IDLE_BEFORE_DECAY_MS = 2000;
+
+    function fallingStageFromCps(cps) {
+      const cap = state.fallingSpeedCap || 0;
+      let chosen = FALLING_STAGES[0];
+      for (const s of FALLING_STAGES) {
+        if (cps >= s.cpsMin && cps < s.cpsMax) { chosen = s; break; }
+      }
+      if (cps >= FALLING_STAGES[FALLING_STAGES.length - 1].cpsMin) {
+        chosen = FALLING_STAGES[FALLING_STAGES.length - 1];
+      }
+      // Clamp by user-selected speed cap (cap=0 means no cap)
+      if (cap > 0 && chosen.stage > cap) {
+        chosen = FALLING_STAGES[cap - 1];
+      }
+      return chosen;
+    }
+
+    function recordFallingKeystroke() {
+      const now = performance.now();
+      state.falling.cadenceSamples.push(now);
+      state.falling.lastInputAt = now;
+      // Trim samples older than the rolling window
+      const cutoff = now - CADENCE_WINDOW_MS;
+      while (state.falling.cadenceSamples.length && state.falling.cadenceSamples[0] < cutoff) {
+        state.falling.cadenceSamples.shift();
+      }
+    }
+
+    function computeFallingCadence(nowMs) {
+      const cutoff = nowMs - CADENCE_WINDOW_MS;
+      const samples = state.falling.cadenceSamples.filter(t => t >= cutoff);
+      // CPS = chars in window / seconds in window
+      return samples.length / (CADENCE_WINDOW_MS / 1000);
+    }
+
+    function applyFallingStage(stage) {
+      state.falling.stage = stage.stage;
+      state.falling.spawnInterval = stage.spawnMs;
+      state.falling.speedMultiplier = stage.fallSpeedMin;
+      state.falling._fallSpeedMax = stage.fallSpeedMax;
+      state.falling._fallSpeedMin = stage.fallSpeedMin;
+    }
+
+    function updateFallingCadence(nowMs) {
+      const lastInput = state.falling.lastInputAt;
+      let cps = computeFallingCadence(nowMs);
+      if (lastInput > 0 && (nowMs - lastInput) > IDLE_BEFORE_DECAY_MS) {
+        // Decay toward zero based on idle duration
+        const idleSec = (nowMs - lastInput - IDLE_BEFORE_DECAY_MS) / 1000;
+        const decay = Math.pow(1 - IDLE_DECAY_PER_S, Math.max(idleSec, 0));
+        cps *= Math.max(0, decay);
+      }
+      state.falling.cps = cps;
+      applyFallingStage(fallingStageFromCps(cps));
+    }
+
+    function initFallingMode() {
+      cancelAnimationFrame(state.falling.animFrame);
+      state.falling.score = 0;
+      state.falling.lives = state.fallingStartLives;
+      state.falling.words = [];
+      state.falling.lastSpawn = Date.now();
+      state.falling.cadenceSamples = [];
+      state.falling.cps = 0;
+      state.falling.lastInputAt = 0;
+      applyFallingStage(FALLING_STAGES[0]);
+      elements.fallingStage.innerHTML = '';
+      elements.fallingInput.value = '';
+      elements.fallingBest.textContent = getBestScore();
+      updateFallingHUD();
+
+      function fallingLoop() {
+        if (state.mode !== 'falling' || state.falling.lives <= 0) return;
+        if (state.isPaused) {
+          // Freeze motion, but keep the loop alive so we resume smoothly.
+          state.falling.animFrame = requestAnimationFrame(fallingLoop);
+          return;
+        }
+
+        const nowMs = performance.now();
+        updateFallingCadence(nowMs);
+        const now = Date.now();
+        // Spawn cadence is driven by human-input rate, not score.
+        if (now - state.falling.lastSpawn > state.falling.spawnInterval) {
+          spawnFallingWord();
+          state.falling.lastSpawn = now;
+        }
+
+        // Update word positions
+        const stageH = elements.fallingStage.clientHeight;
+        state.falling.words.forEach((w, idx) => {
+          w.y += w.speed;
+          w.el.style.top = `${w.y}px`;
+
+          // Hit bottom
+          if (w.y > stageH - 30) {
+            w.el.remove();
+            state.falling.words.splice(idx, 1);
+            state.falling.lives--;
+            playAudio('error');
+            updateFallingHUD();
+
+            if (state.falling.lives <= 0) {
+              endFallingGame();
+            }
+          }
+        });
+
+        state.falling.animFrame = requestAnimationFrame(fallingLoop);
+      }
+
+      state.falling.animFrame = requestAnimationFrame(fallingLoop);
+    }
+
+    function spawnFallingWord() {
+      const pool = TEXT_DATA.fallingWords;
+      const wordText = pool[Math.floor(Math.random() * pool.length)];
+      const el = document.createElement('div');
+      el.className = 'falling-word';
+      el.textContent = wordText;
+
+      const posX = 15 + Math.random() * 70; // % position
+      el.style.left = `${posX}%`;
+      el.style.top = `-30px`;
+
+      elements.fallingStage.appendChild(el);
+
+      const fmin = state.falling._fallSpeedMin ?? 0.8;
+      const fmax = state.falling._fallSpeedMax ?? 1.4;
+      const baseSpeed = fmin + Math.random() * (fmax - fmin);
+      state.falling.words.push({
+        text: wordText,
+        x: posX,
+        y: -30,
+        speed: baseSpeed,
+        el: el
+      });
+    }
+
+    function updateFallingHUD() {
+      elements.fallingScore.textContent = state.falling.score;
+      elements.fallingLives.textContent = `${state.falling.lives}/${state.fallingStartLives} ${'♥'.repeat(Math.min(state.falling.lives, 10))}`;
+      const stageLabel = (FALLING_STAGES[state.falling.stage - 1] || FALLING_STAGES[0]).label;
+      elements.fallingStageHud.textContent = `${state.falling.stage} ${stageLabel} • ${state.falling.cps.toFixed(1)} cps`;
+    }
+
+    function handleFallingInput(typed) {
+      recordFallingKeystroke();
+      const matchIdx = state.falling.words.findIndex(w => w.text === typed.trim());
+      if (matchIdx !== -1) {
+        const w = state.falling.words[matchIdx];
+        w.el.style.transform = 'scale(1.3) translateX(-50%)';
+        w.el.style.opacity = '0';
+        setTimeout(() => w.el.remove(), 150);
+
+        state.falling.words.splice(matchIdx, 1);
+        state.falling.score++;
+        playAudio('destroy');
+        elements.fallingInput.value = '';
+        updateFallingHUD();
+      }
+    }
+
+    function endFallingGame() {
+      cancelAnimationFrame(state.falling.animFrame);
+      const isPb = saveBestScore(state.falling.score);
+      if (isPb) triggerConfetti();
+
+      elements.mTitle.textContent = `${state.falling.score} Words`;
+      elements.mSubtitle.textContent = `Arcade Falling Mode • Score ${state.falling.score}`;
+      elements.mWpm.textContent = state.falling.score;
+      elements.mBestWpmSub.textContent = `best ${getBestScore()}`;
+      elements.mAcc.textContent = '—';
+      elements.mAccSub.textContent = 'Arcade Survival';
+      elements.mRaw.textContent = Math.round(state.falling.score * 2.5);
+      elements.mCpmSub.textContent = 'Word Destroyed';
+
+      elements.resultsModal.classList.add('open');
+    }
+
+    /* ==========================================================================
+       CANVAS CONFETTI ENGINE
+       ========================================================================== */
+    function prefersReducedMotion() {
+      return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    function triggerConfetti() {
+      if (prefersReducedMotion()) return; // accessibility: no particle effects
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particles = Array.from({ length: 90 }).map(() => ({
+        x: Math.random() * canvas.width,
+        y: -10,
+        w: 6 + Math.random() * 8,
+        h: 12 + Math.random() * 10,
+        color: `hsl(${180 + Math.random() * 140}, 100%, 65%)`,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 5,
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 10
+      }));
+
+      const startTime = Date.now();
+      function renderConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+
+        if (Date.now() - startTime < 2500) {
+          requestAnimationFrame(renderConfetti);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      requestAnimationFrame(renderConfetti);
+    }
+
+    /* ==========================================================================
+       EVENT LISTENERS & BINDINGS
+       ========================================================================== */
+
+    // Mode Navigation
+    elements.modeNavButtons.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mode-btn');
+      if (!btn) return;
+      selectMode(btn.dataset.mode);
+    });
+
+    // Hidden Input Handling
+    elements.hiddenInput.addEventListener('input', (e) => {
+      if (state.isCompleted || state.isPaused) return;
+      startTimerIfNeeded();
+
+      const val = e.target.value;
+
+      // Strict mode backspace enforcement
+      if (state.strictMode && val.length < state.typedInput.length) {
+        const lastIdx = state.typedInput.length - 1;
+        if (state.typedInput[lastIdx] === state.targetText[lastIdx]) {
+          // Prevent deleting correct character in strict mode
+          e.target.value = state.typedInput;
+          return;
+        }
+      }
+
+      state.typedInput = val;
+      const lastChar = val[val.length - 1];
+      if (lastChar) {
+        playAudio('click');
+        highlightKeyboardKey(lastChar);
+      }
+
+      renderTypingText();
+      updateProgress();
+      updateNextKeyHighlight();
+
+      // Check Completion
+      if (state.typedInput.length >= state.targetText.length) {
+        completeSession();
+      }
+    });
+
+    // Keep hidden input focused on typing anywhere + picker keyboard nav
+    document.addEventListener('keydown', (e) => {
+      // Caps Lock detection
+      elements.capsWarning.style.display = e.getModifierState('CapsLock') ? 'block' : 'none';
+
+      // Don't intercept typing inside the custom-passage textarea.
+      if (document.activeElement === elements.customTextInput) return;
+
+      // Hotkey: hold Space, then press S within 600ms to restart.
+      if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey && !e.altKey &&
+          state.spaceHeldSince > 0 && (performance.now() - state.spaceHeldSince) < 600 &&
+          document.activeElement !== elements.customTextInput) {
+        e.preventDefault();
+        state.spaceHeldSince = 0;
+        resetSession();
+        return;
+      }
+      // Track Space press for the Space+S combo (release window = 600ms).
+      if (e.key === ' ' && !e.repeat) {
+        state.spaceHeldSince = performance.now();
+      }
+
+      // Hotkey: Escape to close modal
+      if (e.key === 'Escape') {
+        elements.resultsModal.classList.remove('open');
+        return;
+      }
+
+      // Hotkey: Enter = Play Again, Shift+Enter = Next Mode (when modal open)
+      if (e.key === 'Enter' && elements.resultsModal.classList.contains('open') &&
+          !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        elements.resultsModal.classList.remove('open');
+        if (e.shiftKey) {
+          const modes = ['practice', 'timeattack', 'falling', 'code', 'quote', 'custom', 'ghost', 'blind'];
+          const nextIdx = (modes.indexOf(state.mode) + 1) % modes.length;
+          selectMode(modes[nextIdx]);
+        } else {
+          resetSession();
+        }
+        return;
+      }
+
+      // Hotkey: hold Space, then press P within 600ms to toggle pause.
+      if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !e.altKey &&
+          state.spaceHeldSince > 0 && (performance.now() - state.spaceHeldSince) < 600 &&
+          !elements.resultsModal.classList.contains('open') &&
+          document.activeElement !== elements.customTextInput) {
+        e.preventDefault();
+        state.spaceHeldSince = 0;
+        togglePause();
+        return;
+      }
+
+      // Picker keyboard nav (mode tabs + sub-option radios + falling sub-options)
+      const inMode = elements.modeNavButtons.contains(document.activeElement);
+      const inSub = elements.subOptionsGroup.contains(document.activeElement);
+      const inFallingSub = elements.fallingSubOptions && elements.fallingSubOptions.contains(document.activeElement);
+      if (inMode || inSub || inFallingSub) {
+        const container = inMode ? elements.modeNavButtons
+          : inSub ? elements.subOptionsGroup
+          : elements.fallingSubOptions;
+        const items = Array.from(container.querySelectorAll('.mode-btn, .sub-btn'));
+        if (!items.length) return;
+        const currentIdx = items.indexOf(document.activeElement);
+        let nextIdx = currentIdx;
+
+        switch (e.key) {
+          case 'ArrowRight':
+          case 'ArrowDown':
+            nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % items.length;
+            break;
+          case 'ArrowLeft':
+          case 'ArrowUp':
+            nextIdx = currentIdx <= 0 ? items.length - 1 : currentIdx - 1;
+            break;
+          case 'Home':
+            nextIdx = 0;
+            break;
+          case 'End':
+            nextIdx = items.length - 1;
+            break;
+          case 'Enter':
+          case ' ':
+            if (currentIdx >= 0) {
+              e.preventDefault();
+              items[currentIdx].click();
+            }
+            return;
+        }
+
+        if (nextIdx !== currentIdx && (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End')) {
+          e.preventDefault();
+          items[nextIdx].focus();
+        }
+        return;
+      }
+
+      // Auto-refocus hidden input if not typing in textareas and not paused
+      if (!state.isPaused &&
+          document.activeElement !== elements.fallingInput &&
+          !elements.resultsModal.classList.contains('open') &&
+          state.mode !== 'falling') {
+        elements.hiddenInput.focus();
+      }
+    });
+
+    // Space+S restart combo: clear the held marker when Space is released
+    // or any other key is pressed after Space.
+    document.addEventListener('keyup', (e) => {
+      if (e.key === ' ') state.spaceHeldSince = 0;
+    });
+
+    elements.typingDisplay.addEventListener('click', () => {
+      elements.hiddenInput.focus();
+    });
+
+    // Falling Input listener
+    elements.fallingInput.addEventListener('input', (e) => {
+      if (state.isPaused) { e.target.value = ''; return; }
+      if (state.mode === 'falling') recordFallingKeystroke();
+      handleFallingInput(e.target.value);
+    });
+
+    // Controls Action Buttons
+    elements.strictModeBtn.addEventListener('click', () => {
+      state.strictMode = !state.strictMode;
+      elements.strictModeBtn.classList.toggle('active', state.strictMode);
+      elements.strictModeBtn.textContent = `Strict: ${state.strictMode ? 'ON' : 'OFF'}`;
+    });
+
+    elements.restartBtn.addEventListener('click', resetSession);
+    elements.nextTextBtn.addEventListener('click', resetSession);
+
+    elements.audioToggleBtn.addEventListener('click', () => {
+      state.isMuted = !state.isMuted;
+      safeStorage.set('typeforge_muted', state.isMuted.toString());
+      elements.audioToggleBtn.textContent = state.isMuted ? '🔇' : '🔊';
+    });
+
+    // Custom Passage Saving
+    elements.saveCustomBtn.addEventListener('click', () => {
+      const val = elements.customTextInput.value.trim();
+      if (val) {
+        state.customText = val;
+        safeStorage.set('typeforge_custom_text', val);
+        elements.customEditArea.style.display = 'none';
+        resetSession();
+      }
+    });
+
+    // Modal Actions
+    elements.closeModalBtn.addEventListener('click', () => {
+      elements.resultsModal.classList.remove('open');
+    });
+    elements.mPlayAgainBtn.addEventListener('click', () => {
+      elements.resultsModal.classList.remove('open');
+      resetSession();
+    });
+    elements.mNextModeBtn.addEventListener('click', () => {
+      elements.resultsModal.classList.remove('open');
+      const modes = ['practice', 'timeattack', 'falling', 'code', 'quote', 'custom', 'ghost', 'blind'];
+      const nextIdx = (modes.indexOf(state.mode) + 1) % modes.length;
+      selectMode(modes[nextIdx]);
+    });
+
+    // Initialization
+    initKeyboard();
+    setupModeNav();
+    renderSubOptions();
+    resetSession();
+    elements.audioToggleBtn.textContent = state.isMuted ? '🔇' : '🔊';
+
+    // Pause button click (in addition to the P hotkey)
+    elements.pauseBtn.addEventListener('click', () => togglePause());
+
+    function setupModeNav() {
+      const btns = Array.from(elements.modeNavButtons.querySelectorAll('.mode-btn'));
+      btns.forEach((b) => {
+        b.setAttribute('role', 'tab');
+        const isActive = b.classList.contains('active');
+        b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+      const activeIdx = btns.findIndex(b => b.classList.contains('active'));
+      applyRovingTabindex(elements.modeNavButtons, '.mode-btn', activeIdx >= 0 ? activeIdx : 0);
+    }
+
+    function selectMode(modeId) {
+      const btns = Array.from(elements.modeNavButtons.querySelectorAll('.mode-btn'));
+      const target = btns.find(b => b.dataset.mode === modeId);
+      if (!target) return;
+      btns.forEach(b => {
+        const active = b === target;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      const newIdx = btns.indexOf(target);
+      applyRovingTabindex(elements.modeNavButtons, '.mode-btn', newIdx);
+      state.mode = modeId;
+
+      if (state.mode === 'code') state.subOption = 'js';
+      else if (state.mode === 'timeattack') state.subOption = '30';
+      else if (state.mode === 'ghost') state.subOption = '60';
+      else if (state.mode !== 'falling') state.subOption = 'medium';
+
+      // Resume if paused when switching modes.
+      if (state.isPaused) togglePause(false);
+      setPauseUI(false);
+
+      renderSubOptions();
+      resetSession();
+    }
+  </script>
+</body>
+</html>
