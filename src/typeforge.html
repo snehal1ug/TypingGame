@@ -685,6 +685,10 @@
     .btn-pause-restart:hover {
       background: rgba(139, 92, 246, 0.25);
     }
+    .sub-btn-locked {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
     .pause-overlay .pause-glyph {
       font-size: 36px;
       color: var(--cyan);
@@ -937,6 +941,9 @@
       <button class="mode-btn" data-mode="blind">
         <span>👁</span> Blind Typing <span class="mode-badge">Stealth</span>
       </button>
+      <button class="mode-btn" data-mode="pte">
+        <span>🎓</span> PTE Academy <span class="mode-badge">Exam Prep</span>
+      </button>
     </div>
   </nav>
 
@@ -1168,6 +1175,92 @@
         "glass", "cyber", "forge", "pixel", "vector", "syntax", "debug", "deploy",
         "commit", "rocket", "orbit", "quantum", "photon", "nebula", "matrix", "cipher",
         "token", "stream", "buffer", "lambda", "kernel", "thread", "daemon", "virtual"
+      ],
+      // English / PTE exam themed word banks for Falling Words
+      englishWords: {
+        pteVocab: [
+          "analysis", "evaluate", "significant", "hypothesis", "conclusion", "evidence",
+          "phenomenon", "environment", "technology", "communication", "sociology",
+          "psychology", "economy", "sustainable", "innovation", "research", "academic",
+          "knowledge", "education", "developing", "infrastructure", "population",
+          "climate", "pollution", "resource", "government", "community", "beneficial",
+          "challenging", "opportunity", "achievement", "literature", "perspective"
+        ],
+        spelling: [
+          "necessary", "separate", "definitely", "occurrence", "aintenance",
+          "receipt", "belief", "calendar", "category", "committee", "consistent",
+          "experience", "familiar", "government", "immediately", "individual",
+          "intelligence", "language", "maintenance", "neighbor", "occasionally",
+          "particular", "peculiar", "pronunciation", "recommend", "reference",
+          "remember", "signature", "success", "temperature", "threshold", "vacuum"
+        ],
+        grammar: [
+          "although", "however", "therefore", "nevertheless", "furthermore",
+          "consequently", "meanwhile", "moreover", "nonetheless", "otherwise",
+          "whereas", "whereupon", "henceforth", "accordingly", "additionally",
+          "subject", "predicate", "adjective", "adverb", "conjunction", "preposition",
+          "interjection", "pronoun", "tense", "passive", "conditional", "relative",
+          "clause", "phrase", "paragraph", "punctuation", "capitalization"
+        ]
+      },
+      // PTE Academy: step-by-step curriculum (real PTE task types, graded stages)
+      pteAcademy: [
+        { id: 'phonics', label: 'Stage 1 • Phonics & Spelling', minWpm: 0, minAcc: 85,
+          passages: [
+            "The cat sat on the mat and watched the dog run.",
+            "She received a receipt for the necessary supplies.",
+            "We believe the calendar shows the correct date.",
+            "His separate room had a familiar quiet feeling."
+          ] },
+        { id: 'dictation', label: 'Stage 2 • Write from Dictation', minWpm: 0, minAcc: 88,
+          passages: [
+            "The library closes at five o'clock on weekdays.",
+            "Please remember to submit your assignment before Friday.",
+            "The professor explained the theory with great clarity.",
+            "Students should review their notes before the examination."
+          ] },
+        { id: 'spellcheck', label: 'Stage 3 • Spell Correctly', minWpm: 15, minAcc: 90,
+          passages: [
+            "The committee recommended a consistent approach to the problem.",
+            "An occasional experience can become a permanent habit.",
+            "The weather here is peculiar but the people are friendly.",
+            "Her pronunciation improved after much practice and reference."
+          ] },
+        { id: 'vocab', label: 'Stage 4 • Academic Vocabulary', minWpm: 20, minAcc: 90,
+          passages: [
+            "The researcher conducted a thorough analysis of the phenomenon.",
+            "Sustainable development requires significant investment in infrastructure.",
+            "The hypothesis was supported by strong empirical evidence.",
+            "Communication and cooperation are essential for any community."
+          ] },
+        { id: 'grammar', label: 'Stage 5 • Grammar & Structure', minWpm: 25, minAcc: 92,
+          passages: [
+            "Although the study was small, its conclusions were significant.",
+            "The report, which was published last month, attracted wide attention.",
+            "If the government invests in education, the economy will benefit.",
+            "The scientist, accompanied by two colleagues, presented the findings."
+          ] },
+        { id: 'readaloud', label: 'Stage 6 • Read Aloud Flow', minWpm: 30, minAcc: 92,
+          passages: [
+            "In recent decades, technology has transformed the way people communicate, learn, and work across the world.",
+            "Education remains one of the most powerful tools for reducing poverty and building stronger societies.",
+            "Climate change presents both challenges and opportunities for developing nations around the globe.",
+            "Scientific progress depends on careful observation, honest reporting, and open discussion of results."
+          ] },
+        { id: 'repeat', label: 'Stage 7 • Repeat Sentence', minWpm: 35, minAcc: 94,
+          passages: [
+            "The meeting has been postponed until next Monday morning.",
+            "Could you please explain how this system actually works?",
+            "I was about to call you when the doorbell suddenly rang.",
+            "By the end of this year the project should be fully completed."
+          ] },
+        { id: 'summarize', label: 'Stage 8 • Summarize Group Discussion', minWpm: 40, minAcc: 95,
+          passages: [
+            "The speakers agreed that urban transport must become cleaner and cheaper for everyone.",
+            "While opinions differed on the budget, all supported expanding the public health program.",
+            "The group concluded that remote work improves productivity when managed with clear expectations.",
+            "Discussion focused on renewable energy, with most experts favoring solar and wind investment."
+          ] }
       ]
     };
 
@@ -1233,6 +1326,13 @@
       ghost: {
         targetWpm: 60,
         ghostChars: 0
+      },
+
+      // PTE Academy state
+      pte: {
+        stageIdx: 0,          // current stage index (0..7)
+        cleared: [],          // stage ids already cleared (persisted)
+        lastMark: null        // mark (0-100) of the most recent passage attempt
       },
       
       customText: safeStorage.get('typeforge_custom_text', ''),
@@ -1424,6 +1524,51 @@
       elements.headerBestWpm.textContent = `${getBestScore()} WPM`;
     }
 
+    /* ==========================================================================
+       PTE ACADEMY ENGINE
+       ========================================================================== */
+    const PTE_CLEAR_MARK = 70; // mark needed to clear a stage
+
+    function pteStages() { return TEXT_DATA.pteAcademy; }
+
+    function loadPteProgress() {
+      const raw = safeStorage.get('typeforge_pte_progress');
+      if (raw) {
+        try {
+          const data = JSON.parse(raw);
+          if (Array.isArray(data.cleared)) state.pte.cleared = data.cleared;
+        } catch (e) { /* corrupted save: start fresh */ }
+      }
+    }
+    function savePteProgress() {
+      safeStorage.set('typeforge_pte_progress', JSON.stringify({ cleared: state.pte.cleared }));
+    }
+
+    // Mark a passage attempt 0-100: accuracy is the core, speed and
+    // consistency of the run refine it. PTE-style grading, not raw WPM.
+    function computePteMark(metrics) {
+      const acc = metrics.accuracy;               // 0..100
+      let mark = acc;
+      // Speed bonus: clear the stage's WPM floor, up to +15
+      const stage = pteStages()[state.pte.stageIdx];
+      const speedBonus = Math.min(15, Math.max(0, (metrics.wpm - stage.minWpm) * 0.6));
+      mark += speedBonus;
+      // Error penalty: PTE harsly punishes wrong words; small extra ding per error
+      mark -= state.errorCount * 1.5;
+      return Math.max(0, Math.min(100, Math.round(mark)));
+    }
+
+    function pteStageCleared(stageId) {
+      return state.pte.cleared.includes(stageId);
+    }
+    function pteStageUnlocked(idx) {
+      if (idx === 0) return true;
+      return pteStageCleared(pteStages()[idx - 1].id);
+    }
+    function pteAllCleared() {
+      return pteStages().every(s => pteStageCleared(s.id));
+    }
+
     // Passages Picker
     function getRandomPassage() {
       if (state.mode === 'custom') {
@@ -1441,6 +1586,16 @@
       if (state.mode === 'timeattack') {
         const arr = TEXT_DATA.practice.medium;
         return arr[Math.floor(Math.random() * arr.length)];
+      }
+      // PTE Academy: current stage passage, or unlock notice
+      if (state.mode === 'pte') {
+        const stages = pteStages();
+        const idx = Math.min(state.pte.stageIdx, stages.length - 1);
+        const stage = stages[idx];
+        if (!pteStageUnlocked(idx)) {
+          return `Stage locked. Clear the previous stage first: ${stages[idx - 1].label}`;
+        }
+        return stage.passages[Math.floor(Math.random() * stage.passages.length)];
       }
       // practice, ghost, blind
       const diff = ['easy', 'medium', 'hard'].includes(state.subOption) ? state.subOption : 'medium';
@@ -1475,6 +1630,25 @@
           btn.className = `sub-btn cyan-active ${state.subOption == dur ? 'active' : ''}`;
           btn.textContent = `${dur}s`;
           btn.onclick = () => { state.subOption = dur; renderSubOptions(); resetSession(); };
+          grp.appendChild(btn);
+        });
+      } else if (state.mode === 'pte') {
+        const stages = pteStages();
+        stages.forEach((stage, idx) => {
+          const btn = document.createElement('button');
+          const unlocked = pteStageUnlocked(idx);
+          const cleared = pteStageCleared(stage.id);
+          btn.className = `sub-btn ${state.pte.stageIdx === idx ? 'active' : ''}${!unlocked ? ' sub-btn-locked' : ''}`;
+          btn.textContent = `${cleared ? '✓ ' : ''}${idx + 1}`;
+          btn.title = `${stage.label}${unlocked ? '' : ' (locked: clear stage ' + idx + ')'}`;
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', state.pte.stageIdx === idx ? 'true' : 'false');
+          btn.onclick = () => {
+            if (!unlocked) return;
+            state.pte.stageIdx = idx;
+            renderSubOptions();
+            resetSession();
+          };
           grp.appendChild(btn);
         });
       } else if (state.mode === 'code') {
@@ -1824,13 +1998,42 @@
 
       playAudio('victory');
 
-      // Check Personal Best
-      const isPb = saveBestScore(metrics.wpm);
+      // PTE Academy: mark the attempt, clear the stage at 70+, advance on clear
+      if (state.mode === 'pte') {
+        const mark = computePteMark(metrics);
+        state.pte.lastMark = mark;
+        const stage = pteStages()[state.pte.stageIdx];
+        const cleared = mark >= PTE_CLEAR_MARK;
+        if (cleared && !pteStageCleared(stage.id)) {
+          state.pte.cleared.push(stage.id);
+          savePteProgress();
+          playAudio('levelup');
+          triggerConfetti(); // celebration is the point of a cleared stage
+        }
+        // Stage progression is mark-based, so skip the WPM personal-best path here
+        // (an instant scripted run would otherwise post absurd PB figures).
+        elements.mTitle.textContent = `Mark ${mark}/100`;
+        const nextStage = pteStages()[state.pte.stageIdx + 1];
+        if (cleared && nextStage) {
+          elements.mSubtitle.textContent = `${stage.label} CLEARED ✓ — Mark ${mark} • next: ${nextStage.label}`;
+        } else if (cleared) {
+          elements.mSubtitle.textContent = pteAllCleared()
+            ? `🎓 ALL STAGES CLEARED — Mark ${mark} • PTE-ready typing!`
+            : `${stage.label} CLEARED ✓ — Mark ${mark}`;
+        } else {
+          elements.mSubtitle.textContent = `${stage.label} — Mark ${mark} • need ${PTE_CLEAR_MARK}+ to clear (accuracy ${metrics.accuracy}%)`;
+        }
+      }
+
+      // Check Personal Best (skipped in PTE mode: progression is mark-based)
+      const isPb = state.mode === 'pte' ? false : saveBestScore(metrics.wpm);
       if (isPb) triggerConfetti();
 
       // Populate Modal
-      elements.mTitle.textContent = `${metrics.wpm} WPM`;
-      elements.mSubtitle.textContent = `${metrics.accuracy}% accuracy • ${elapsed.toFixed(1)}s`;
+      if (state.mode !== 'pte') {
+        elements.mTitle.textContent = `${metrics.wpm} WPM`;
+        elements.mSubtitle.textContent = `${metrics.accuracy}% accuracy • ${elapsed.toFixed(1)}s`;
+      }
       elements.mWpm.textContent = metrics.wpm;
       elements.mBestWpmSub.textContent = `best ${getBestScore()} WPM ${isPb ? '🎉 PB!' : ''}`;
       elements.mAcc.textContent = `${metrics.accuracy}%`;
@@ -2047,8 +2250,19 @@
       state.falling.animFrame = requestAnimationFrame(fallingLoop);
     }
 
+    function fallingWordPool() {
+      // Themed English banks for Falling Words: rotate vocab -> spelling ->
+      // grammar by PTE Academy stage progress, so the words you must type
+      // are real exam vocabulary, not tech jargon.
+      const banks = TEXT_DATA.englishWords;
+      const order = ['pteVocab', 'spelling', 'grammar'];
+      let clearedCount = 0;
+      pteStages().forEach(s => { if (pteStageCleared(s.id)) clearedCount++; });
+      const pick = order[Math.min(order.length - 1, Math.floor(clearedCount / 2))];
+      return banks[pick] || TEXT_DATA.fallingWords;
+    }
     function spawnFallingWord() {
-      const pool = TEXT_DATA.fallingWords;
+      const pool = fallingWordPool();
       const wordText = pool[Math.floor(Math.random() * pool.length)];
       const el = document.createElement('div');
       el.className = 'falling-word';
@@ -2248,7 +2462,7 @@
         e.preventDefault();
         elements.resultsModal.classList.remove('open');
         if (e.shiftKey) {
-          const modes = ['practice', 'timeattack', 'falling', 'code', 'quote', 'custom', 'ghost', 'blind'];
+          const modes = ['practice', 'timeattack', 'falling', 'code', 'quote', 'custom', 'ghost', 'blind', 'pte'];
           const nextIdx = (modes.indexOf(state.mode) + 1) % modes.length;
           selectMode(modes[nextIdx]);
         } else {
@@ -2375,13 +2589,14 @@
     });
     elements.mNextModeBtn.addEventListener('click', () => {
       elements.resultsModal.classList.remove('open');
-      const modes = ['practice', 'timeattack', 'falling', 'code', 'quote', 'custom', 'ghost', 'blind'];
+      const modes = ['practice', 'timeattack', 'falling', 'code', 'quote', 'custom', 'ghost', 'blind', 'pte'];
       const nextIdx = (modes.indexOf(state.mode) + 1) % modes.length;
       selectMode(modes[nextIdx]);
     });
 
     // Initialization
     initKeyboard();
+    loadPteProgress();
     setupModeNav();
     renderSubOptions();
     resetSession();
@@ -2425,6 +2640,12 @@
       if (state.mode === 'code') state.subOption = 'js';
       else if (state.mode === 'timeattack') state.subOption = '30';
       else if (state.mode === 'ghost') state.subOption = '60';
+      else if (state.mode === 'pte') {
+        // Jump to the first uncleared stage when entering PTE mode
+        const stages = pteStages();
+        const nextIdx = stages.findIndex(s => !pteStageCleared(s.id));
+        state.pte.stageIdx = nextIdx >= 0 ? nextIdx : stages.length - 1;
+      }
       else if (state.mode !== 'falling') state.subOption = 'medium';
 
       // Resume if paused when switching modes.
