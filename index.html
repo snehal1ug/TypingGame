@@ -990,7 +990,7 @@
    </div>
 
     <div class="action-group">
-      <button class="btn-pause" id="pauseBtn" aria-pressed="false" title="Pause (Space+P)">⏸ Pause</button>
+      <button class="btn-pause" id="pauseBtn" aria-pressed="false" title="Pause (Esc or P)">⏸ Pause</button>
       <button class="btn-toggle" id="strictModeBtn">Strict: OFF</button>
       <button class="btn-action" id="restartBtn">↻ Restart <span style="opacity: 0.5; font-size: 10px;">Space+S</span></button>
       <button class="btn-toggle" id="nextTextBtn">Next →</button>
@@ -1057,7 +1057,7 @@
             <button class="btn-pause-action" id="typingResumeBtn">▶ Continue</button>
             <button class="btn-pause-action btn-pause-restart" id="typingRestartBtn">↻ Restart</button>
           </div>
-          <div class="pause-hint">Press P or Esc to continue</div>
+          <div class="pause-hint">Enter or Esc to continue</div>
        </div>
      </div>
 
@@ -1082,7 +1082,7 @@
             <button class="btn-pause-action" id="fallingResumeBtn">▶ Continue</button>
             <button class="btn-pause-action btn-pause-restart" id="fallingRestartBtn">↻ Restart</button>
           </div>
-          <div class="pause-hint">Press P or Esc to continue</div>
+          <div class="pause-hint">Enter or Esc to continue</div>
        </div>
       </div>
 
@@ -2753,9 +2753,27 @@
         state.spaceHeldSince = performance.now();
       }
 
-      // Hotkey: Escape to close modal
+      // Hotkey: Enter while paused = Continue (resume).
+      // Checked before the modal branch so resume never resets the session.
+      if (e.key === 'Enter' && state.isPaused && !elements.resultsModal.classList.contains('open') &&
+          !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey &&
+          document.activeElement !== elements.customTextInput) {
+        e.preventDefault();
+        togglePause(false);
+        return;
+      }
+
+      // Hotkey: Escape = Pause while playing; closes the results modal otherwise.
       if (e.key === 'Escape') {
-        elements.resultsModal.classList.remove('open');
+        if (state.isPaused) {
+          togglePause(false); // Esc again while paused = continue
+        } else if (!elements.resultsModal.classList.contains('open') &&
+                   !state.isCompleted && state.mode !== 'falling' &&
+                   document.activeElement !== elements.customTextInput) {
+          togglePause(true);
+        } else {
+          elements.resultsModal.classList.remove('open');
+        }
         return;
       }
 
@@ -2774,9 +2792,8 @@
         return;
       }
 
-      // Hotkey: hold Space, then press P within 600ms to toggle pause.
+      // Hotkey: plain P toggles pause (Esc does too; Space+P kept as legacy combo).
       if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !e.altKey &&
-          state.spaceHeldSince > 0 && (performance.now() - state.spaceHeldSince) < 600 &&
           !elements.resultsModal.classList.contains('open') &&
           document.activeElement !== elements.customTextInput) {
         e.preventDefault();
