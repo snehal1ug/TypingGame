@@ -1867,6 +1867,9 @@
     const IDLE_DECAY_PER_S  = 0.5;   // 50% per second of silence
     const IDLE_BEFORE_DECAY_MS = 2000;
 
+    function fallingStageFromCps(cps) {
+      const cap = state.fallingSpeedCap;
+
       // -1 = AUTO: adaptive stages driven by typing cadence
       if (cap === -1) {
         let chosen = FALLING_STAGES[0];

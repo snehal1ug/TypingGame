@@ -22,6 +22,21 @@ const checks = [
 ];
 
 let failed = false;
+
+// JS syntax gate: compile the script block, abort on syntax errors
+const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+if (scriptMatch) {
+  try {
+    new Function(scriptMatch[1]);
+    console.log('PASS  js syntax');
+  } catch (e) {
+    console.log(`FAIL  js syntax: ${e.message}`);
+    failed = true;
+  }
+} else {
+  console.log('FAIL  js syntax: no script block found');
+  failed = true;
+}
 for (const c of checks) {
   console.log(`${c.pass ? 'PASS' : 'FAIL'}  ${c.name}`);
   if (!c.pass) failed = true;
