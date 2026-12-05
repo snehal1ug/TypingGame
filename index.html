@@ -463,7 +463,11 @@
     .falling-container {
       display: none;
       position: relative;
-      height: 480px;
+      /* Full-height arena so words get a longer fall (more reaction time).
+         JS sets an inline px height matching the live viewport; this is the fallback. */
+      height: min(calc(100vh - 220px), 780px);
+      min-height: 420px;
+      max-height: calc(100vh - 160px);
       border-radius: 20px;
       border: 1px solid var(--border-light);
       background: var(--bg-card);
@@ -1554,6 +1558,7 @@
         elements.typingCard.style.display = 'none';
         elements.ghostContainer.style.display = 'none';
         elements.fallingContainer.style.display = 'flex';
+        sizeFallingArena();
         initFallingMode();
       } else {
         elements.fallingContainer.style.display = 'none';
@@ -1853,10 +1858,10 @@
     // Falling Words stage table: index = stage - 1
     // Human-input cadence drives spawn interval + per-word fall speed.
     const FALLING_STAGES = [
-      { stage: 1, label: 'BASELINE', cpsMin: 0,  cpsMax: 2.0, spawnMs: 1500, fallSpeedMin: 0.8, fallSpeedMax: 1.4 },
-      { stage: 2, label: 'STEADY',   cpsMin: 2.0, cpsMax: 4.5, spawnMs: 1100, fallSpeedMin: 1.2, fallSpeedMax: 1.9 },
-      { stage: 3, label: 'FLOW',     cpsMin: 4.5, cpsMax: 7.5, spawnMs: 750,  fallSpeedMin: 1.7, fallSpeedMax: 2.5 },
-      { stage: 4, label: 'TURBO',    cpsMin: 7.5, cpsMax: Infinity, spawnMs: 500, fallSpeedMin: 2.4, fallSpeedMax: 3.4 }
+      { stage: 1, label: 'BASELINE', cpsMin: 0,  cpsMax: 2.0, spawnMs: 1800, fallSpeedMin: 0.6, fallSpeedMax: 1.0 },
+      { stage: 2, label: 'STEADY',   cpsMin: 2.0, cpsMax: 4.5, spawnMs: 1300, fallSpeedMin: 0.9, fallSpeedMax: 1.4 },
+      { stage: 3, label: 'FLOW',     cpsMin: 4.5, cpsMax: 7.5, spawnMs: 900,  fallSpeedMin: 1.3, fallSpeedMax: 1.9 },
+      { stage: 4, label: 'TURBO',    cpsMin: 7.5, cpsMax: Infinity, spawnMs: 600, fallSpeedMin: 1.8, fallSpeedMax: 2.6 }
     ];
     const CADENCE_WINDOW_MS = 3000;  // rolling window for CPS measurement
     const IDLE_DECAY_PER_S  = 0.5;   // 50% per second of silence
@@ -1915,6 +1920,15 @@
       }
       state.falling.cps = cps;
       applyFallingStage(fallingStageFromCps(cps));
+    }
+
+    // Size the falling arena to the live viewport (taller track = more reaction time)
+    function sizeFallingArena() {
+      const headerH = elements.fallingContainer.querySelector('.falling-header')?.offsetHeight || 0;
+      const inputH = elements.fallingContainer.querySelector('.falling-input-box')?.offsetHeight || 0;
+      const avail = window.innerHeight - headerH - inputH - 200; // chrome + margins
+      const h = Math.max(420, Math.min(avail, 900));
+      elements.fallingContainer.style.height = `${h}px`;
     }
 
     function initFallingMode() {
@@ -2134,6 +2148,12 @@
       if (state.typedInput.length >= state.targetText.length) {
         completeSession();
       }
+    });
+
+    // Keep the falling arena fitted to the viewport on resize (mid-game safe:
+    // word positions are px-based and the loop reads clientHeight each frame).
+    window.addEventListener('resize', () => {
+      if (state.mode === 'falling') sizeFallingArena();
     });
 
     // Keep hidden input focused on typing anywhere + picker keyboard nav
