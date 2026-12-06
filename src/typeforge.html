@@ -1288,6 +1288,28 @@
           "make a difference", "keep pace with", "set aside time", "come to terms with",
           "in the long run", "on the contrary", "ever increasing", "far from",
           "in the vicinity", "to a great extent", "beyond doubt", "with the exception of"
+        ],
+        // IELTS Task 1 chart-description vocabulary: every chart type
+        // (pie, line, bar, table, process, map) in one bank
+        charts: [
+          // Chart types
+          "pie chart", "line graph", "bar chart", "column chart", "scatter plot",
+          "histogram", "flow chart", "venn diagram", "table", "process diagram",
+          // Describe the data
+          "sharply increased", "steadily declined", "fluctuated wildly", "remained stable",
+          "peaked at", "plateaued", "doubled", "tripled", "rose gradually", "fell dramatically",
+          "accounted for", "made up", "constituted", "approximately", "respectively",
+          "compared to", "in contrast", "similarly", "the highest", "the lowest",
+          "over the period", "between", "the figure for", "as shown", "overall trend"
+        ],
+        // Academic synonyms: hard word -> common word pairs as single tokens
+        synonyms: [
+          "abundant", "commence", "demonstrate", "elaborate", "facilitate",
+          "generate", "initiate", "minimize", "obtain", "portray",
+          "reduce", "significant", "terminate", "utilize", "verify",
+          "crucial", "diminish", "enhance", "establish", "fundamental",
+          "implement", "increase", "numerous", "require", "therefore",
+          "however", "moreover", "consequently", "although", "nevertheless"
         ]
       },
       // PTE Academy: step-by-step curriculum (real PTE task types, graded stages)
@@ -1379,6 +1401,15 @@
             "Speakers highlighted the need for affordable housing in growing cities around the world.",
             "The discussion turned to artificial intelligence, with most participants urging careful regulation.",
             "Participants reached consensus that small changes in daily habits can reduce carbon footprints."
+          ] },
+        { id: 'charts', label: 'Stage 9 • Chart & Data Language', minWpm: 45, minAcc: 95,
+          passages: [
+            "The pie chart shows the percentage of household spending on food, transport, and leisure.",
+            "The line graph illustrates how average temperatures fluctuated over the past fifty years.",
+            "Sales of electric vehicles doubled between 2018 and 2022, while petrol cars declined steadily.",
+            "The bar chart compares the number of visitors to four museums in London last year.",
+            "As shown in the table, the figure for urban populations rose gradually throughout the decade.",
+            "The highest consumption was recorded in Japan, at approximately sixty percent of the total."
           ] }
       ],
       // IELTS Academy: same 8-stage ladder, IELTS-flavoured tasks (essay prompts,
@@ -1472,6 +1503,17 @@
             "To conclude, while no single measure can solve this complex problem, a coordinated strategy offers the best prospect of success.",
             "All in all, I would argue that the benefits of this initiative far outweigh the concerns raised by its critics.",
             "In final analysis, the case for immediate action is compelling, and delay would only increase the eventual cost."
+          ] },
+        { id: 'charts', label: 'Stage 9 • Chart Report (Writing Task 1)', minWpm: 45, minAcc: 95,
+          passages: [
+            "The pie chart below shows the proportion of energy sources used in France in 2020.",
+            "The line graph below describes changes in the number of international students from 2010 to 2020.",
+            "The bar chart compares average household expenditure on four categories in three countries.",
+            "The table below gives information about water consumption in five European cities.",
+            "Overall, renewable energy accounted for a growing share of total production over the period.",
+            "The process diagram illustrates how recycled plastic is transformed into new packaging.",
+            "The map below shows how the transportation network of the city changed between 1990 and 2010.",
+            "It is clear that the figure for solar power rose sharply, while coal declined dramatically."
           ] }
       ]
     };
@@ -2557,8 +2599,9 @@
       // grammar by Academy stage progress, so the words you must type
       // are real exam vocabulary, not tech jargon.
       const banks = TEXT_DATA.englishWords;
-      // 4 banks: vocab -> spelling -> grammar -> phrases, rotating every 2 cleared stages
-      const order = ['pteVocab', 'spelling', 'grammar', 'phrases'];
+      // 6 banks: vocab -> spelling -> grammar -> phrases -> charts -> synonyms,
+      // rotating every 2 cleared stages (charts/synonyms unlock late-game)
+      const order = ['pteVocab', 'spelling', 'grammar', 'phrases', 'charts', 'synonyms'];
       let clearedCount = 0;
       pteStages().forEach(s => { if (pteStageCleared(s.id)) clearedCount++; });
       const pick = order[Math.min(order.length - 1, Math.floor(clearedCount / 2))];
