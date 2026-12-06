@@ -990,7 +990,7 @@
    </div>
 
     <div class="action-group">
-      <button class="btn-pause" id="pauseBtn" aria-pressed="false" title="Pause (Esc or P)">⏸ Pause</button>
+      <button class="btn-pause" id="pauseBtn" aria-pressed="false" title="Pause (Esc)">⏸ Pause</button>
       <button class="btn-toggle" id="strictModeBtn">Strict: OFF</button>
       <button class="btn-action" id="restartBtn">↻ Restart <span style="opacity: 0.5; font-size: 10px;">Space+S</span></button>
       <button class="btn-toggle" id="nextTextBtn">Next →</button>
@@ -2811,7 +2811,7 @@
         if (state.isPaused) {
           togglePause(false); // Esc again while paused = continue
         } else if (!elements.resultsModal.classList.contains('open') &&
-                   !state.isCompleted && state.mode !== 'falling' &&
+                   !state.isCompleted &&
                    document.activeElement !== elements.customTextInput) {
           togglePause(true);
         } else {
@@ -2835,8 +2835,10 @@
         return;
       }
 
-      // Hotkey: plain P toggles pause (Esc does too; Space+P kept as legacy combo).
+      // Hotkey: Space+P toggles pause (legacy combo; plain P is a typing key
+      // and must NOT pause: passages and falling words contain "p").
       if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !e.altKey &&
+          state.spaceHeldSince > 0 && (performance.now() - state.spaceHeldSince) < 600 &&
           !elements.resultsModal.classList.contains('open') &&
           document.activeElement !== elements.customTextInput) {
         e.preventDefault();
