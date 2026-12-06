@@ -2917,6 +2917,27 @@
       handleFallingInput(e.target.value);
     });
 
+    // Enter in falling input:
+    // - if the typed text matches a falling word -> destroy it
+    // - otherwise (wrong word) -> clear the input instantly so the player
+    //   can target the next word without backspacing through the mistake.
+    elements.fallingInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || state.mode !== 'falling' || state.isPaused) return;
+      e.preventDefault();
+      const typed = e.target.value.trim();
+      if (!typed) { e.target.value = ''; return; }
+      const matched = state.falling.words.some(w => w.text === typed);
+      if (matched) {
+        handleFallingInput(e.target.value); // destroys the word and clears
+      } else {
+        // Wrong word: flash the input red as feedback, then clear it.
+        e.target.style.borderColor = 'var(--red)';
+        playAudio('error');
+        setTimeout(() => { e.target.style.borderColor = ''; }, 250);
+        e.target.value = '';
+      }
+    });
+
     // Controls Action Buttons
     elements.strictModeBtn.addEventListener('click', () => {
       state.strictMode = !state.strictMode;
