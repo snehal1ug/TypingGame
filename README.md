@@ -4,6 +4,12 @@ A premium, zero-dependency, single-file typing application built with pure vanil
 
 ![Modes](https://img.shields.io/badge/modes-9-brightgreen) ![Deps](https://img.shields.io/badge/dependencies-0-blue) ![License](https://img.shields.io/badge/license-proprietary-lightgrey)
 
+## 🎮 Play now
+
+**https://snehal1ug.github.io/TypingGame/**
+
+No install needed — opens straight in the browser, works offline after first load.
+
 ## Try it
 
 Open `Typeforge-Multi-Mode-Typing.html` (or `index.html`) in any modern browser. No install, no server, no internet required.
