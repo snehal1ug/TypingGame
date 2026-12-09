@@ -2,3 +2,4 @@
 .kilo/
 node_modules/.playwright-mcp/
 .impeccable/
+.perch/
