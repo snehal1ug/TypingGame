@@ -4,6 +4,9 @@
   "private": true,
   "description": "TypeForge - high-performance multi-mode typing game, single-file vanilla HTML",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "node --experimental-default-type=module --test",
+    "validate": "npm test && npm run check"
   }
 }

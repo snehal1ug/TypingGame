@@ -58,7 +58,19 @@ TypeForge is a premium, zero-dependency, single-file typing application (`index.
 
 ---
 
-## Verification & Build Plan
-- Validate functionality of all 8 game modes in Chrome/Safari/Firefox engine.
-- Verify sound synth toggle, local storage persistence, responsive keyboard UI, and canvas confetti.
-- Deliver as a single pure vanilla HTML download (`Typeforge-Multi-Mode-Typing.html` and `index.html`).
+## Development and Validation
+
+- Canonical source: `src/typeforge.html`; generated deliverables: `index.html` and `Typeforge-Multi-Mode-Typing.html`.
+- Run `npm test` for dependency-free logic regression tests.
+- Run `npm run check` for static checks and to verify the generated deliverables match the canonical source without writing files.
+- Run `npm run build` after source changes to regenerate both deliverables.
+- Run `npm run validate` to execute tests and non-writing source/output checks.
+- CI runs `npm run validate` on Node.js 22.
+
+## Browser Verification Status
+
+The project includes nine selectable modes: Practice, Time Attack, Falling Words, Code Sprint, Quote Rush, Custom, Ghost Race, Blind Typing, and Academy (IELTS/PTE). Browser smoke verification is performed against the canonical source at a local HTTP server; cross-browser validation on Chrome, Safari, and Firefox remains a manual release check unless explicitly recorded otherwise.
+
+## Distribution
+
+Deliver as a self-contained vanilla HTML download (`Typeforge-Multi-Mode-Typing.html` and `index.html`). The HTML imports a small local pure-logic module from `src/typeforge-core.js` during development/source serving; the downloadable root HTML remains the standalone runtime build target and must be generated and checked before release.

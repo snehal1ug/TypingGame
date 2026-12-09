@@ -944,7 +944,7 @@
         <span class="stat-label">TIME</span>
         <span class="stat-val" id="liveTime" style="color: var(--violet);">0.0s</span>
       </div>
-      <button class="icon-btn" id="audioToggleBtn" title="Toggle Sound">🔊</button>
+      <button class="icon-btn" id="audioToggleBtn" title="Toggle Sound" aria-label="Toggle sound" aria-pressed="false">🔊</button>
     </div>
   </header>
 
@@ -990,7 +990,7 @@
    </div>
 
     <div class="action-group">
-      <button class="btn-pause" id="pauseBtn" aria-pressed="false" title="Pause (Esc)">⏸ Pause</button>
+      <button class="btn-pause" id="pauseBtn" aria-pressed="false" title="Pause (Esc)" aria-label="Pause game">⏸ Pause</button>
       <button class="btn-toggle" id="strictModeBtn">Strict: OFF</button>
       <button class="btn-action" id="restartBtn">↻ Restart <span style="opacity: 0.5; font-size: 10px;">Space+S</span></button>
       <button class="btn-toggle" id="nextTextBtn">Next →</button>
@@ -1033,7 +1033,7 @@
 
       <!-- Text Typing Card -->
       <div class="typing-card" id="typingCard">
-        <input type="text" class="hidden-input" id="hiddenInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        <input type="text" class="hidden-input" id="hiddenInput" aria-label="Type the displayed passage" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
         
         <!-- Custom Edit Box -->
         <div class="custom-edit-area" id="customEditArea">
@@ -1073,7 +1073,7 @@
           <!-- Falling word DOMs created dynamically -->
         </div>
         <div class="falling-input-box">
-          <input type="text" class="falling-input" id="fallingInput" placeholder="type words to destroy..." />
+          <input type="text" class="falling-input" id="fallingInput" aria-label="Type a falling word and press Enter" placeholder="type words to destroy..." />
       </div>
         <div class="pause-overlay" id="fallingPauseOverlay" aria-live="polite">
           <div class="pause-glyph">⏸</div>
@@ -1100,15 +1100,15 @@
   </main>
 
   <!-- Results Modal -->
-  <div class="modal-backdrop" id="resultsModal">
-    <div class="modal-card">
+  <div class="modal-backdrop" id="resultsModal" role="presentation">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mSubtitle" tabindex="-1">
       <div class="modal-header">
         <div>
           <div class="modal-tag">Session Complete</div>
           <div class="modal-title" id="mTitle">98 WPM</div>
           <div class="modal-subtitle" id="mSubtitle">99.2% accuracy • 15.4s</div>
         </div>
-        <button class="icon-btn" id="closeModalBtn">✕</button>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Close results">✕</button>
       </div>
 
       <div class="modal-grid">
@@ -1144,7 +1144,14 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import {
+      calculateMetrics,
+      elapsedSeconds,
+      filterFallingWords,
+      loadAcademyProgress,
+      academyProgressKey
+    } from './typeforge-core.js';
     /* ==========================================================================
        TYPEFORGE - PURE VANILLA JAVASCRIPT ENGINE
        ========================================================================== */
@@ -1520,6 +1527,7 @@
 
     // Safe storage helpers (localStorage throws in Safari private mode / blocked contexts)
     const safeStorage = {
+      getItem(key) { return this.get(key); },
       get(key, fallback = null) {
         try {
           const v = localStorage.getItem(key);
@@ -1706,6 +1714,14 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
           osc.start(now);
           osc.stop(now + 0.13);
+        } else if (type === 'levelup') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.23);
         } else if (type === 'victory') {
           // Arpeggio C5 E5 G5 C6
           [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
@@ -1802,6 +1818,7 @@
       if (mod !== 'ielts' && mod !== 'pte') return;
       if (state.examModule === mod) return;
       state.examModule = mod;
+      state.pte.cleared = loadAcademyProgress(safeStorage, mod);
       safeStorage.set('typeforge_exam_module', mod);
 
       // UI state
@@ -1826,16 +1843,10 @@
     }
 
     function loadPteProgress() {
-      const raw = safeStorage.get('typeforge_pte_progress');
-      if (raw) {
-        try {
-          const data = JSON.parse(raw);
-          if (Array.isArray(data.cleared)) state.pte.cleared = data.cleared;
-        } catch (e) { /* corrupted save: start fresh */ }
-      }
+      state.pte.cleared = loadAcademyProgress(safeStorage, state.examModule);
     }
     function savePteProgress() {
-      safeStorage.set('typeforge_pte_progress', JSON.stringify({ cleared: state.pte.cleared }));
+      safeStorage.set(academyProgressKey(state.examModule), JSON.stringify({ cleared: state.pte.cleared }));
     }
 
     // Mark a passage attempt 0-100: accuracy is the core, speed and
@@ -2102,6 +2113,7 @@
       clearInterval(state.timerInterval);
       state.timerInterval = null;
       state.startTime = null;
+      state.pauseStartedAt = 0;
       state.isCompleted = false;
       state.typedInput = '';
       state.wpmHistory = [];
@@ -2190,24 +2202,7 @@
 
     // Live Metrics Calculations
     function computeMetrics(elapsedSec) {
-      let correct = 0;
-      let incorrect = 0;
-      const typed = state.typedInput;
-      const target = state.targetText;
-
-      for (let i = 0; i < typed.length; i++) {
-        if (typed[i] === target[i]) correct++;
-        else incorrect++;
-      }
-
-      const minutes = Math.max(elapsedSec / 60, 0.001);
-      const wpm = Math.round((correct / 5) / minutes);
-      const rawWpm = Math.round((typed.length / 5) / minutes);
-      const cpm = Math.round(correct / minutes);
-      const accuracy = typed.length > 0 ? Math.round((correct / typed.length) * 100) : 100;
-      const progress = Math.min(100, Math.round((typed.length / target.length) * 100));
-
-      return { wpm, rawWpm, cpm, accuracy, progress, correct, incorrect };
+      return calculateMetrics(state.typedInput, state.targetText, elapsedSec);
     }
 
     function updateProgress() {
@@ -2217,11 +2212,8 @@
     }
 
     function getElapsedSeconds() {
-      if (!state.startTime) return 0;
-      const live = state.isPaused
-        ? (state.pauseStartedAt - state.startTime - state.pausedAccumMs)
-        : (Date.now() - state.startTime - state.pausedAccumMs);
-      return Math.max(0, live / 1000);
+      return elapsedSeconds(state.startTime, performance.now(), state.pausedAccumMs,
+        state.isPaused ? state.pauseStartedAt : null);
     }
 
     function updateStats(elapsedSec) {
@@ -2242,7 +2234,7 @@
     // Timer Loop
     function startTimerIfNeeded() {
       if (state.startTime || state.isCompleted) return;
-      state.startTime = Date.now();
+      state.startTime = performance.now();
       state.timerInterval = setInterval(() => {
         if (state.isPaused) return;
         const elapsed = getElapsedSeconds();
@@ -2323,7 +2315,7 @@
         state.pausedAccumMs += performance.now() - state.pauseStartedAt;
         // Re-anchor spawn timer so paused gap doesn't count toward next spawn.
         if (state.mode === 'falling') {
-          state.falling.lastSpawn = Date.now();
+          state.falling.lastSpawn = performance.now();
         }
         state.isPaused = false;
       }
@@ -2332,6 +2324,19 @@
 
 
     // Complete Session & Results
+    let modalReturnFocus = null;
+    function openResultsModal() {
+      modalReturnFocus = document.activeElement;
+      elements.resultsModal.classList.add('open');
+      elements.resultsModal.querySelector('.modal-card').focus();
+    }
+    function closeResultsModal() {
+      elements.resultsModal.classList.remove('open');
+      if (modalReturnFocus?.isConnected) modalReturnFocus.focus();
+      else if (state.mode === 'falling') elements.fallingInput.focus();
+      else elements.hiddenInput.focus();
+    }
+
     function completeSession() {
       if (state.isCompleted) return;
       state.isCompleted = true;
@@ -2387,7 +2392,7 @@
       elements.chartPointsCount.textContent = `${state.wpmHistory.length}s history`;
 
       renderWpmChart();
-      elements.resultsModal.classList.add('open');
+      openResultsModal();
     }
 
     // Canvas WPM Chart Renderer
@@ -2541,7 +2546,7 @@
       state.falling.score = 0;
       state.falling.lives = state.fallingStartLives;
       state.falling.words = [];
-      state.falling.lastSpawn = Date.now();
+      state.falling.lastSpawn = performance.now();
       state.falling.cadenceSamples = [];
       state.falling.cps = 0;
       state.falling.lastInputAt = 0;
@@ -2561,7 +2566,7 @@
 
         const nowMs = performance.now();
         updateFallingCadence(nowMs);
-        const now = Date.now();
+        const now = nowMs;
         // Spawn cadence is driven by human-input rate, not score.
         if (now - state.falling.lastSpawn > state.falling.spawnInterval) {
           spawnFallingWord();
@@ -2570,23 +2575,23 @@
 
         // Update word positions
         const stageH = elements.fallingStage.clientHeight;
-        state.falling.words.forEach((w, idx) => {
+        const updatedWords = filterFallingWords(state.falling.words, stageH, (w) => {
           w.y += w.speed;
           w.el.style.top = `${w.y}px`;
-
-          // Hit bottom
-          if (w.y > stageH - 30) {
-            w.el.remove();
-            state.falling.words.splice(idx, 1);
-            state.falling.lives--;
-            playAudio('error');
-            updateFallingHUD();
-
-            if (state.falling.lives <= 0) {
-              endFallingGame();
-            }
-          }
         });
+        state.falling.words = updatedWords.survivors;
+        updatedWords.missed.forEach((word) => {
+          word.el.remove();
+          playAudio('error');
+          state.falling.lives = Math.max(0, state.falling.lives - 1);
+        });
+        if (updatedWords.missed.length) {
+          updateFallingHUD();
+          if (state.falling.lives <= 0) {
+            endFallingGame();
+            return;
+          }
+        }
 
         state.falling.animFrame = requestAnimationFrame(fallingLoop);
       }
@@ -2776,6 +2781,22 @@
 
     // Keep hidden input focused on typing anywhere + picker keyboard nav
     document.addEventListener('keydown', (e) => {
+      if (elements.resultsModal.classList.contains('open') && e.key === 'Tab') {
+        const focusable = Array.from(elements.resultsModal.querySelectorAll('button:not([disabled])'));
+        if (focusable.length) {
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+
       // Caps Lock detection
       elements.capsWarning.style.display = e.getModifierState('CapsLock') ? 'block' : 'none';
 
@@ -2815,7 +2836,7 @@
                    document.activeElement !== elements.customTextInput) {
           togglePause(true);
         } else {
-          elements.resultsModal.classList.remove('open');
+          closeResultsModal();
         }
         return;
       }
@@ -2824,7 +2845,7 @@
       if (e.key === 'Enter' && elements.resultsModal.classList.contains('open') &&
           !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
-        elements.resultsModal.classList.remove('open');
+        closeResultsModal();
         if (e.shiftKey) {
           const modes = ['practice', 'timeattack', 'falling', 'code', 'quote', 'custom', 'ghost', 'blind', 'pte'];
           const nextIdx = (modes.indexOf(state.mode) + 1) % modes.length;
@@ -2952,6 +2973,7 @@
       state.isMuted = !state.isMuted;
       safeStorage.set('typeforge_muted', state.isMuted.toString());
       elements.audioToggleBtn.textContent = state.isMuted ? '🔇' : '🔊';
+      elements.audioToggleBtn.setAttribute('aria-pressed', state.isMuted ? 'true' : 'false');
     });
 
     // Custom Passage Saving
@@ -2966,15 +2988,13 @@
     });
 
     // Modal Actions
-    elements.closeModalBtn.addEventListener('click', () => {
-      elements.resultsModal.classList.remove('open');
-    });
+    elements.closeModalBtn.addEventListener('click', closeResultsModal);
     elements.mPlayAgainBtn.addEventListener('click', () => {
-      elements.resultsModal.classList.remove('open');
+      closeResultsModal();
       resetSession();
     });
     elements.mNextModeBtn.addEventListener('click', () => {
-      elements.resultsModal.classList.remove('open');
+      closeResultsModal();
       const modes = ['practice', 'timeattack', 'falling', 'code', 'quote', 'custom', 'ghost', 'blind', 'pte'];
       const nextIdx = (modes.indexOf(state.mode) + 1) % modes.length;
       selectMode(modes[nextIdx]);
@@ -2999,6 +3019,7 @@
     renderSubOptions();
     resetSession();
     elements.audioToggleBtn.textContent = state.isMuted ? '🔇' : '🔊';
+    elements.audioToggleBtn.setAttribute('aria-pressed', state.isMuted ? 'true' : 'false');
 
     // Pause button click (in addition to the P hotkey)
     elements.pauseBtn.addEventListener('click', () => togglePause());
