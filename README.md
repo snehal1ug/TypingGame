@@ -2,13 +2,15 @@
 
 A premium, zero-dependency, single-file typing application built with pure vanilla HTML, CSS, and JavaScript. No frameworks, no build-time runtime libraries, no network calls. Works fully offline.
 
-![Modes](https://img.shields.io/badge/modes-9-brightgreen) ![Deps](https://img.shields.io/badge/dependencies-0-blue) ![License](https://img.shields.io/badge/license-proprietary-lightgrey)
+![Modes](https://img.shields.io/badge/modes-9-brightgreen) ![Deps](https://img.shields.io/badge/dependencies-0-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 ## 🎮 Play now
 
 **https://snehal1ug.github.io/TypingGame/**
 
 No install needed — opens straight in the browser, works offline after first load.
+
+![TypeForge Practice mode](docs/screenshot-practice.png)
 
 ## Try it
 
