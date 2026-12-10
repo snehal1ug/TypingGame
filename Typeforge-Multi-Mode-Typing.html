@@ -356,9 +356,11 @@
     }
     .progress-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
       background: linear-gradient(90deg, var(--cyan), var(--violet));
-      transition: width 0.15s linear;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.15s linear;
     }
 
     /* Typing Card */
@@ -561,17 +563,21 @@
     }
     .track-fill-you {
       height: 100%;
-      width: 0%;
+      width: 100%;
       background: var(--cyan);
       box-shadow: 0 0 10px var(--cyan);
-      transition: width 0.1s linear;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.1s linear;
     }
     .track-fill-ghost {
       height: 100%;
-      width: 0%;
+      width: 100%;
       background: var(--violet);
       box-shadow: 0 0 10px var(--violet);
-      transition: width 0.1s linear;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.1s linear;
     }
 
     /* Virtual Keyboard Visual */
@@ -2307,7 +2313,7 @@ function loadAcademyProgress(storage, module) {
 
     function updateProgress() {
       const { progress, correct, incorrect, cpm } = computeMetrics(getElapsedSeconds());
-      elements.progressFill.style.width = `${progress}%`;
+      elements.progressFill.style.transform = `scaleX(${progress / 100})`;
       elements.charCountFooter.textContent = `${correct} correct • ${incorrect} miss • ${cpm} CPM`;
     }
 
@@ -2368,9 +2374,9 @@ function loadAcademyProgress(storage, module) {
     }
 
     function updateGhostHUD(youPct, ghostPct) {
-      elements.ghostYouBar.style.width = `${youPct}%`;
+      elements.ghostYouBar.style.transform = `scaleX(${youPct / 100})`;
       elements.ghostYouProgress.textContent = `${youPct}%`;
-      elements.ghostBotBar.style.width = `${ghostPct}%`;
+      elements.ghostBotBar.style.transform = `scaleX(${ghostPct / 100})`;
       elements.ghostBotProgress.textContent = `${ghostPct}%`;
     }
 
