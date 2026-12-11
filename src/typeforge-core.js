@@ -41,6 +41,61 @@ export function academyProgressKey(module) {
   return `typeforge_academy_progress_${module === 'pte' ? 'pte' : 'ielts'}`;
 }
 
+// ---- Session history -------------------------------------------------------
+// Ring buffer of recent sessions, persisted in localStorage. Pure helpers here,
+// storage wiring in the app.
+
+export const HISTORY_LIMIT = 20;
+
+export function historyKey() {
+  return 'typeforge_history';
+}
+
+// Build one history record from a completed session. `score` is the headline
+// number for the mode (WPM for typing modes, word count for Falling Words).
+export function makeHistoryRecord({ mode, subOption, score, accuracy, elapsedSec, at = Date.now() }) {
+  return {
+    mode,
+    subOption: subOption === undefined || subOption === null ? '' : String(subOption),
+    score: Math.round(score),
+    accuracy: Math.round(accuracy),
+    elapsedSec: Math.round(elapsedSec * 10) / 10,
+    at
+  };
+}
+
+// Parse stored history; tolerate corrupt/legacy data by falling back to [].
+export function loadHistory(storage) {
+  let data;
+  try {
+    data = JSON.parse(storage.getItem(historyKey()) || 'null');
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+  return data.filter(r => r && typeof r === 'object' && typeof r.score === 'number');
+}
+
+// Prepend a record and cap the list at HISTORY_LIMIT. Returns the new list.
+export function addHistoryRecord(list, record) {
+  return [record, ...list].slice(0, HISTORY_LIMIT);
+}
+
+export function saveHistory(storage, list) {
+  try {
+    storage.setItem(historyKey(), JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Personal-best status within history: true when `score` strictly beats every
+// prior record in the same mode (subOption ignored — any difficulty counts).
+export function isHistoryBest(list, mode, score) {
+  return !list.some(r => r.mode === mode && r.score >= score);
+}
+
 export function loadAcademyProgress(storage, module) {
   const key = academyProgressKey(module);
   let data;

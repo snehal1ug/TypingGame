@@ -855,6 +855,12 @@
       height: 90px;
       display: block;
     }
+    .history-box { margin-top: 12px; }
+    canvas#historySparkline {
+      width: 100%;
+      height: 44px;
+      display: block;
+    }
 
     .modal-actions {
       display: flex;
@@ -1183,6 +1189,14 @@
         <canvas id="wpmChart"></canvas>
       </div>
 
+      <div class="chart-box history-box">
+        <div class="chart-title">
+          <span>Session History (this mode)</span>
+          <span id="historySparklineHint"></span>
+        </div>
+        <canvas id="historySparkline"></canvas>
+      </div>
+
       <div class="modal-actions">
         <button class="btn-modal-primary" id="mPlayAgainBtn">Play Again ↻ <span class="kbd-hint">Enter</span></button>
         <button class="btn-modal-secondary" id="mNextModeBtn">Next Mode → <span class="kbd-hint">⇧ Enter</span></button>
@@ -1232,6 +1246,61 @@ function filterFallingWords(words, stageHeight, advanceWord = (word) => { word.y
 
 function academyProgressKey(module) {
   return `typeforge_academy_progress_${module === 'pte' ? 'pte' : 'ielts'}`;
+}
+
+// ---- Session history -------------------------------------------------------
+// Ring buffer of recent sessions, persisted in localStorage. Pure helpers here,
+// storage wiring in the app.
+
+const HISTORY_LIMIT = 20;
+
+function historyKey() {
+  return 'typeforge_history';
+}
+
+// Build one history record from a completed session. `score` is the headline
+// number for the mode (WPM for typing modes, word count for Falling Words).
+function makeHistoryRecord({ mode, subOption, score, accuracy, elapsedSec, at = Date.now() }) {
+  return {
+    mode,
+    subOption: subOption === undefined || subOption === null ? '' : String(subOption),
+    score: Math.round(score),
+    accuracy: Math.round(accuracy),
+    elapsedSec: Math.round(elapsedSec * 10) / 10,
+    at
+  };
+}
+
+// Parse stored history; tolerate corrupt/legacy data by falling back to [].
+function loadHistory(storage) {
+  let data;
+  try {
+    data = JSON.parse(storage.getItem(historyKey()) || 'null');
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+  return data.filter(r => r && typeof r === 'object' && typeof r.score === 'number');
+}
+
+// Prepend a record and cap the list at HISTORY_LIMIT. Returns the new list.
+function addHistoryRecord(list, record) {
+  return [record, ...list].slice(0, HISTORY_LIMIT);
+}
+
+function saveHistory(storage, list) {
+  try {
+    storage.setItem(historyKey(), JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Personal-best status within history: true when `score` strictly beats every
+// prior record in the same mode (subOption ignored — any difficulty counts).
+function isHistoryBest(list, mode, score) {
+  return !list.some(r => r.mode === mode && r.score >= score);
 }
 
 function loadAcademyProgress(storage, module) {
@@ -1710,6 +1779,9 @@ function loadAcademyProgress(storage, module) {
       // Topic filter for IELTS Practice: 'all' or a topic key (education,
       // environment, health, ...). 'all' mixes every topic.
       topicFilter: 'all',
+
+      // Recent session history (ring buffer of HISTORY_LIMIT records)
+      history: [],
       
       customText: safeStorage.get('typeforge_custom_text', ''),
 
@@ -1780,6 +1852,8 @@ function loadAcademyProgress(storage, module) {
       mCpmSub: document.getElementById('mCpmSub'),
       chartPointsCount: document.getElementById('chartPointsCount'),
       wpmChart: document.getElementById('wpmChart'),
+      historySparkline: document.getElementById('historySparkline'),
+      historySparklineHint: document.getElementById('historySparklineHint'),
       mPlayAgainBtn: document.getElementById('mPlayAgainBtn'),
       mNextModeBtn: document.getElementById('mNextModeBtn')
     };
@@ -1908,6 +1982,76 @@ function loadAcademyProgress(storage, module) {
     }
     function updateBestHeader() {
       elements.headerBestWpm.textContent = `${getBestScore()} WPM`;
+    }
+
+    // Session history: record a completed session and persist it.
+    function recordSession({ score, accuracy, elapsedSec }) {
+      const record = makeHistoryRecord({
+        mode: state.mode,
+        subOption: state.subOption,
+        score,
+        accuracy,
+        elapsedSec
+      });
+      const isNewBest = isHistoryBest(state.history, state.mode, record.score);
+      state.history = addHistoryRecord(state.history, record);
+      saveHistory(safeStorage, state.history);
+      return { record, isNewBest };
+    }
+
+    // History trend sparkline: last N scores for the current mode, drawn on
+    // a small canvas under the WPM chart. No-op with fewer than 2 points.
+    function renderHistorySparkline() {
+      const canvas = elements.historySparkline;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth * dpr;
+      const height = canvas.clientHeight * dpr;
+      canvas.width = width;
+      canvas.height = height;
+      ctx.clearRect(0, 0, width, height);
+
+      const data = state.history
+        .filter(r => r.mode === state.mode)
+        .slice(0, 10)
+        .reverse(); // oldest -> newest, left -> right
+      if (data.length < 2) {
+        elements.historySparklineHint.textContent =
+          state.history.length === 0 ? 'Complete a session to start your history'
+                                     : 'One session so far - keep going for a trend';
+        return;
+      }
+
+      const scores = data.map(r => r.score);
+      const maxVal = Math.max(...scores);
+      const minVal = Math.min(...scores);
+      const range = maxVal - minVal || 1;
+      const pad = 4 * dpr;
+
+      // Line
+      ctx.beginPath();
+      ctx.strokeStyle = '#8b5cf6';
+      ctx.lineWidth = 2 * dpr;
+      ctx.lineJoin = 'round';
+      const points = scores.map((val, idx) => ({
+        x: (idx / (scores.length - 1)) * (width - pad * 2) + pad,
+        y: height - pad - ((val - minVal) / range) * (height - pad * 2)
+      }));
+      points.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.stroke();
+
+      // End-point dot (latest session)
+      const last = points[points.length - 1];
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 3 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = '#8b5cf6';
+      ctx.fill();
+
+      const delta = scores[scores.length - 1] - scores[0];
+      const arrow = delta > 0 ? '↗' : delta < 0 ? '↘' : '→';
+      elements.historySparklineHint.textContent =
+        `Last ${scores.length} sessions ${arrow} ${delta >= 0 ? '+' : ''}${delta} ${state.mode === 'falling' ? 'words' : 'WPM'}`;
     }
 
     /* ==========================================================================
@@ -2498,6 +2642,8 @@ function loadAcademyProgress(storage, module) {
       elements.chartPointsCount.textContent = `${state.wpmHistory.length}s history`;
 
       renderWpmChart();
+      recordSession({ score: metrics.wpm, accuracy: metrics.accuracy, elapsedSec: elapsed });
+      renderHistorySparkline();
       openResultsModal();
     }
 
@@ -2781,6 +2927,8 @@ function loadAcademyProgress(storage, module) {
       elements.mRaw.textContent = Math.round(state.falling.score * 2.5);
       elements.mCpmSub.textContent = 'Word Destroyed';
 
+      recordSession({ score: state.falling.score, accuracy: 100, elapsedSec: 0 });
+      renderHistorySparkline();
       elements.resultsModal.classList.add('open');
     }
 
@@ -3115,6 +3263,8 @@ function loadAcademyProgress(storage, module) {
 
     // Initialization
     initKeyboard();
+    // Session history (loaded once; updated on completion)
+    state.history = loadHistory(safeStorage);
     // Mobile notice: show only on touch / narrow viewports, allow dismissal
     const noticeEl = document.getElementById('mobileNotice');
     if (noticeEl) {

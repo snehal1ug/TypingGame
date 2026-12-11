@@ -5,7 +5,13 @@ import {
   elapsedSeconds,
   filterFallingWords,
   academyProgressKey,
-  loadAcademyProgress
+  loadAcademyProgress,
+  makeHistoryRecord,
+  loadHistory,
+  addHistoryRecord,
+  saveHistory,
+  isHistoryBest,
+  HISTORY_LIMIT
 } from '../src/typeforge-core.js';
 
 test('metrics calculate correct, incorrect, WPM, accuracy, and progress', () => {
@@ -63,4 +69,53 @@ test('academy progress loads module save and migrates legacy save once', () => {
 test('academy progress recovers from malformed storage', () => {
   const storage = { getItem: () => '{not json' };
   assert.deepEqual(loadAcademyProgress(storage, 'pte'), []);
+});
+
+// ---- Session history ----
+
+test('history: makeHistoryRecord normalizes fields', () => {
+  const r = makeHistoryRecord({ mode: 'practice', subOption: 'medium', score: 72.4, accuracy: 96.6, elapsedSec: 31.55, at: 123 });
+  assert.deepEqual(r, { mode: 'practice', subOption: 'medium', score: 72, accuracy: 97, elapsedSec: 31.6, at: 123 });
+  assert.equal(makeHistoryRecord({ mode: 'quote', score: 50, accuracy: 100, elapsedSec: 1 }).subOption, '');
+});
+
+test('history: addHistoryRecord prepends and caps at limit', () => {
+  let list = [];
+  for (let i = 0; i < HISTORY_LIMIT + 5; i++) {
+    list = addHistoryRecord(list, { score: i });
+  }
+  assert.equal(list.length, HISTORY_LIMIT);
+  assert.equal(list[0].score, HISTORY_LIMIT + 4); // newest first
+  assert.equal(list[list.length - 1].score, 5);   // oldest trimmed
+});
+
+test('history: loadHistory tolerates corrupt and legacy data', () => {
+  assert.deepEqual(loadHistory({ getItem: () => '{not json' }), []);
+  assert.deepEqual(loadHistory({ getItem: () => null }), []);
+  assert.deepEqual(loadHistory({ getItem: () => '"just a string"' }), []);
+  const ok = loadHistory({ getItem: () => JSON.stringify([{ score: 50, mode: 'practice' }, null, { nope: 1 }]) });
+  assert.equal(ok.length, 1);
+});
+
+test('history: saveHistory persists JSON and survives storage failure', () => {
+  const entries = new Map();
+  const storage = {
+    getItem: key => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, value)
+  };
+  assert.equal(saveHistory(storage, [{ score: 1 }]), true);
+  assert.deepEqual(loadHistory(storage), [{ score: 1 }]);
+  assert.equal(saveHistory({ setItem: () => { throw new Error('full'); } }, []), false);
+});
+
+test('history: isHistoryBest is per-mode and strict', () => {
+  const list = [
+    { mode: 'practice', score: 80 },
+    { mode: 'quote', score: 95 },
+    { mode: 'practice', score: 60 }
+  ];
+  assert.equal(isHistoryBest(list, 'practice', 81), true);
+  assert.equal(isHistoryBest(list, 'practice', 80), false); // ties do not beat
+  assert.equal(isHistoryBest(list, 'practice', 70), false);
+  assert.equal(isHistoryBest(list, 'timeattack', 10), true); // new mode: always best
 });
