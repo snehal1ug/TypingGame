@@ -7,13 +7,15 @@
 ## Done
 
 - [x] **Header branding overlap (Dec 12, 2026):** the TF logo keeps a fixed 34 px
-      flex basis; TypeForge and the IELTS + PTE subtitle live in a dedicated,
-      non-shrinking bordered card; branding/stat groups wrap instead of colliding;
-      narrow layouts reduce nonessential header content. Regenerated both standalone
-      HTML files and bumped the app-shell cache to `typeforge-v3`. Verified the
-      downloadable `Typeforge-Multi-Mode-Typing.html` directly through `file://` in
-      Chromium at 1440, 1024, 768, 375, and 320 px: logo/card separation, text fully
-      inside its card, contained header bounds, and no page errors.
+      flex basis; TypeForge has its own cyan/violet 3D card and the IELTS + PTE
+      subtitle has a separate violet glass card. All three are direct top-left brand
+      elements, with no shared text-card wrapper; non-shrinking cards wrap without
+      colliding, and narrow layouts reduce nonessential header content. Regenerated
+      both standalone HTML files and bumped the app-shell cache to `typeforge-v4`.
+      Verified the downloadable `Typeforge-Multi-Mode-Typing.html` directly through
+      `file://` in Chromium at 1440, 1024, 768, 375, and 320 px: distinct logo/title/
+      subtitle bounds, visible independent card styling, contained header bounds,
+      and no page errors.
 
 - [x] **N2. Installable PWA (Dec 12, 2026):** separate root `manifest.webmanifest`,
       `sw.js`, and 192/512/maskable icons; theme-color and Apple touch-icon metas.
