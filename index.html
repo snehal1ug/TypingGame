@@ -244,26 +244,91 @@
     /* Mode Navigation */
     .mode-nav {
       padding: 12px 24px;
-      overflow-x: auto;
-      scrollbar-width: none;
     }
-    .mode-nav::-webkit-scrollbar { display: none; }
+    .mode-nav-shell {
+      position: relative;
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+    }
     .mode-flex {
       display: flex;
+      flex-wrap: nowrap;
       gap: 8px;
-      min-width: max-content;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      scroll-padding-inline: 40px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .mode-flex::-webkit-scrollbar { display: none; }
+    .mode-fade {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 2;
+      width: 48px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .mode-fade-left {
+      left: 0;
+      background: linear-gradient(90deg, #06070d 12%, transparent);
+    }
+    .mode-fade-right {
+      right: 0;
+      background: linear-gradient(270deg, #06070d 12%, transparent);
+    }
+    .mode-nav-shell.can-scroll-left .mode-fade-left,
+    .mode-nav-shell.can-scroll-right .mode-fade-right {
+      opacity: 1;
+    }
+    .mode-scroll-btn {
+      display: none;
+      position: absolute;
+      top: 50%;
+      z-index: 3;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      transform: translateY(-50%);
+      border: 1px solid var(--border-light);
+      border-radius: 50%;
+      background: rgba(6, 7, 13, 0.92);
+      color: var(--text-main);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+      place-items: center;
+    }
+    .mode-scroll-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .mode-scroll-left { left: 4px; }
+    .mode-scroll-right { right: 4px; }
+    @media (hover: hover) and (pointer: fine) {
+      .mode-nav-shell.can-scroll-left .mode-scroll-left,
+      .mode-nav-shell.can-scroll-right .mode-scroll-right {
+        display: grid;
+      }
     }
     .mode-btn {
       display: flex;
+      flex: 0 0 auto;
       align-items: center;
       gap: 8px;
       padding: 8px 16px;
+      scroll-margin-inline: 40px;
       border-radius: 12px;
       border: 1px solid var(--border-light);
       background: rgba(255, 255, 255, 0.04);
       color: rgba(255, 255, 255, 0.7);
       font-size: 13px;
       font-weight: 500;
+      white-space: nowrap;
       cursor: pointer;
       backdrop-filter: blur(10px);
       transition: all 0.2s;
@@ -1058,7 +1123,10 @@
   </header>
 
   <nav class="mode-nav">
-    <div class="mode-flex" id="modeNavButtons" role="tablist" aria-label="Game mode">
+    <div class="mode-nav-shell" id="modeNavShell">
+      <div class="mode-fade mode-fade-left" aria-hidden="true"></div>
+      <button type="button" class="mode-scroll-btn mode-scroll-left" id="modePrevBtn" aria-label="Scroll game modes left" title="Previous modes" disabled>‹</button>
+      <div class="mode-flex" id="modeNavButtons" role="tablist" aria-label="Game mode">
       <button class="mode-btn active" data-mode="practice">
         <span>◧</span> Practice <span class="mode-badge">Classic</span>
       </button>
@@ -1086,6 +1154,9 @@
       <button class="mode-btn" data-mode="pte">
         <span>🎓</span> <span id="academyModeLabel">PTE Academy</span> <span class="mode-badge">Exam Prep</span>
       </button>
+      </div>
+      <div class="mode-fade mode-fade-right" aria-hidden="true"></div>
+      <button type="button" class="mode-scroll-btn mode-scroll-right" id="modeNextBtn" aria-label="Scroll game modes right" title="More modes" disabled>›</button>
     </div>
   </nav>
 
@@ -1864,6 +1935,9 @@ function loadAcademyProgress(storage, module) {
       headerBestWpm: document.getElementById('headerBestWpm'),
 
       modeNavButtons: document.getElementById('modeNavButtons'),
+      modeNavShell: document.getElementById('modeNavShell'),
+      modePrevBtn: document.getElementById('modePrevBtn'),
+      modeNextBtn: document.getElementById('modeNextBtn'),
       subOptionsGroup: document.getElementById('subOptionsGroup'),
       moduleSwitch: document.getElementById('moduleSwitch'),
       academyModeLabel: document.getElementById('academyModeLabel'),
@@ -2139,6 +2213,7 @@ function loadAcademyProgress(storage, module) {
       if (elements.academyModeLabel) {
         elements.academyModeLabel.textContent = academyStageLabel();
       }
+      scheduleModeNavOverflowUpdate();
 
       if (state.mode === 'pte') {
         state.pte.stageIdx = 0;
@@ -2174,7 +2249,8 @@ function loadAcademyProgress(storage, module) {
       return state.pte.cleared.includes(stageId);
     }
     function pteStageUnlocked(idx) {
-      if (idx === 0) return true;
+      // IELTS bands are freely selectable; PTE retains sequential progression.
+      if (state.examModule === 'ielts' || idx === 0) return true;
       return pteStageCleared(pteStages()[idx - 1].id);
     }
     function pteAllCleared() {
@@ -2461,6 +2537,7 @@ function loadAcademyProgress(storage, module) {
         setTimeout(() => elements.hiddenInput.focus(), 50);
       }
 
+      document.querySelectorAll('.key.active').forEach(k => k.classList.remove('active'));
       updateNextKeyHighlight();
       setPauseUI(false);
     }
@@ -3040,6 +3117,36 @@ function loadAcademyProgress(storage, module) {
     }
 
     /* ==========================================================================
+       MODE NAVIGATION OVERFLOW
+       ========================================================================== */
+    let modeNavScrollFrame = null;
+
+    function updateModeNavOverflow() {
+      modeNavScrollFrame = null;
+      const nav = elements.modeNavButtons;
+      const maxScroll = Math.max(0, nav.scrollWidth - nav.clientWidth);
+      const canLeft = nav.scrollLeft > 1;
+      const canRight = nav.scrollLeft < maxScroll - 1;
+      elements.modeNavShell.classList.toggle('can-scroll-left', canLeft);
+      elements.modeNavShell.classList.toggle('can-scroll-right', canRight);
+      elements.modePrevBtn.disabled = !canLeft;
+      elements.modeNextBtn.disabled = !canRight;
+    }
+
+    function scheduleModeNavOverflowUpdate() {
+      if (modeNavScrollFrame !== null) return;
+      modeNavScrollFrame = requestAnimationFrame(updateModeNavOverflow);
+    }
+
+    function scrollModeIntoView(button) {
+      button.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'nearest',
+        inline: 'nearest'
+      });
+    }
+
+    /* ==========================================================================
        EVENT LISTENERS & BINDINGS
        ========================================================================== */
 
@@ -3048,6 +3155,33 @@ function loadAcademyProgress(storage, module) {
       const btn = e.target.closest('.mode-btn');
       if (!btn) return;
       selectMode(btn.dataset.mode);
+    });
+
+    elements.modeNavButtons.addEventListener('scroll', scheduleModeNavOverflowUpdate, { passive: true });
+
+    elements.modeNavButtons.addEventListener('wheel', (e) => {
+      const nav = elements.modeNavButtons;
+      const maxScroll = nav.scrollWidth - nav.clientWidth;
+      if (maxScroll <= 0 || e.deltaY === 0) return;
+      if ((e.deltaY < 0 && nav.scrollLeft <= 0) ||
+          (e.deltaY > 0 && nav.scrollLeft >= maxScroll)) return;
+      e.preventDefault();
+      nav.scrollLeft += e.deltaY;
+    }, { passive: false });
+
+    [elements.modePrevBtn, elements.modeNextBtn].forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        const nav = elements.modeNavButtons;
+        const direction = idx === 0 ? -1 : 1;
+        nav.scrollBy({
+          left: direction * Math.max(240, nav.clientWidth * 0.75),
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+        });
+      });
+    });
+
+    elements.modeNavButtons.addEventListener('focusin', (e) => {
+      if (e.target.classList.contains('mode-btn')) scrollModeIntoView(e.target);
     });
 
     // Hidden Input Handling
@@ -3088,6 +3222,7 @@ function loadAcademyProgress(storage, module) {
     // word positions are px-based and the loop reads clientHeight each frame).
     window.addEventListener('resize', () => {
       if (state.mode === 'falling') sizeFallingArena();
+      scheduleModeNavOverflowUpdate();
     });
 
     // Keep hidden input focused on typing anywhere + picker keyboard nav
@@ -3373,6 +3508,7 @@ function loadAcademyProgress(storage, module) {
       });
       const activeIdx = btns.findIndex(b => b.classList.contains('active'));
       applyRovingTabindex(elements.modeNavButtons, '.mode-btn', activeIdx >= 0 ? activeIdx : 0);
+      scheduleModeNavOverflowUpdate();
     }
 
     function selectMode(modeId) {
@@ -3386,6 +3522,7 @@ function loadAcademyProgress(storage, module) {
       });
       const newIdx = btns.indexOf(target);
       applyRovingTabindex(elements.modeNavButtons, '.mode-btn', newIdx);
+      scrollModeIntoView(target);
       state.mode = modeId;
 
       if (state.mode === 'code') state.subOption = 'js';

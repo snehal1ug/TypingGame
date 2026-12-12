@@ -4,7 +4,7 @@
    old caches are purged on activate.
    Served only from http(s) hosts (GitHub Pages). Opening the single-file
    download via file:// never registers this worker and keeps working as-is. */
-const CACHE_VERSION = 'typeforge-v4';
+const CACHE_VERSION = 'typeforge-v6';
 const ASSETS = [
   './',
   './index.html',

@@ -6,6 +6,29 @@
 
 ## Done
 
+- [x] **IELTS Academy level selection (Dec 12, 2026):** IELTS stages 1–9 are now
+      freely selectable while PTE retains sequential progression. The shared academy
+      gate now permits every IELTS band, so each existing button handler updates the
+      active stage and loads that band's passage instead of returning a lock notice.
+      Session resets also clear transient pressed-key styling immediately. Rebuilt
+      both HTML files and bumped the app-shell cache to `typeforge-v6`. Verified the
+      target download directly in Chromium with real clicks on all nine levels:
+      correct active highlight and stage passage, preserved IELTS Academy selection,
+      unobstructed hit targets, and clean input/cursor/WPM/accuracy/timer/key resets.
+      PTE stage 2 remained locked in its regression check; zero page errors.
+
+- [x] **Mode selector overflow and alignment (Dec 12, 2026):** the nine-mode row now
+      shares the typing arena's centered 920 px boundary, with fixed-size pills,
+      native touch scrolling, hidden scrollbars, directional edge fades, and desktop
+      chevrons. Vertical wheel input scrolls horizontally only when the row can move
+      in that direction; chevron, resize, selection, and keyboard-focus paths update
+      the overflow state and reveal the active/focused pill. Regenerated both HTML
+      deliverables and bumped the app-shell cache to `typeforge-v5`. Verified the
+      generated `index.html` in Chromium: initial right affordance, dynamic boundary
+      states, chevron and wheel deltas, eight ArrowRight steps to PTE Academy, real
+      touch swipes to the final pill, exact arena alignment at 1280/375 px, and zero
+      page errors.
+
 - [x] **Header branding overlap (Dec 12, 2026):** the TF logo keeps a fixed 34 px
       flex basis; TypeForge has its own cyan/violet 3D card and the IELTS + PTE
       subtitle has a separate violet glass card. All three are direct top-left brand
