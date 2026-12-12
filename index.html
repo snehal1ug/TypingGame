@@ -9,6 +9,13 @@
   <meta property="og:description" content="9 modes: Practice, Time Attack, Falling Words, Code Sprint, Ghost Race, and IELTS/PTE exam prep. Zero dependencies, fully offline, opens in any browser.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#06070d">
+  <meta name="color-scheme" content="dark">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TypeForge">
   <style>
     /* Zero external dependencies: no font @import. Falls back to system fonts offline. */
     :root {
@@ -89,6 +96,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 20px;
       padding: 12px 24px;
       border-bottom: 1px solid var(--border-light);
       background: rgba(0, 0, 0, 0.3);
@@ -98,8 +107,10 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
     .brand-logo {
+      flex: 0 0 34px;
       width: 34px;
       height: 34px;
       border-radius: 10px;
@@ -111,28 +122,41 @@
       font-size: 15px;
       box-shadow: 0 0 15px rgba(34, 211, 238, 0.4);
     }
+    .brand-copy {
+      flex: none;
+      min-width: 0;
+      padding: 8px 12px;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+    }
     .brand-title {
       font-size: 17px;
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1;
+      white-space: nowrap;
     }
     .brand-subtitle {
       font-size: 10px;
+      line-height: 1.4;
       text-transform: uppercase;
       letter-spacing: 0.18em;
       color: var(--text-muted);
-      margin-top: 2px;
+      margin-top: 4px;
+      white-space: nowrap;
     }
     .best-badge {
       display: flex;
       align-items: center;
+      flex: none;
       gap: 8px;
       margin-left: 20px;
       padding-left: 20px;
       border-left: 1px solid rgba(255, 255, 255, 0.1);
       font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
+      white-space: nowrap;
     }
     .best-badge span {
       color: var(--cyan);
@@ -142,8 +166,35 @@
     .header-stats {
       display: flex;
       align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
       gap: 12px;
+      min-width: 0;
       font-family: 'JetBrains Mono', monospace;
+    }
+    @media (max-width: 720px) {
+      .app-header {
+        padding: 12px 16px;
+      }
+      .header-stats {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 8px;
+      }
+    }
+    @media (max-width: 520px) {
+      .best-badge {
+        display: none;
+      }
+      .brand-subtitle {
+        letter-spacing: 0.12em;
+      }
+      .module-btn {
+        padding: 5px 10px;
+      }
+      .stat-pill {
+        padding: 6px 10px;
+      }
     }
     .stat-pill {
       display: flex;
@@ -971,7 +1022,7 @@
   <header class="app-header">
     <div class="brand">
       <div class="brand-logo">TF</div>
-      <div>
+      <div class="brand-copy">
         <div class="brand-title">TypeForge</div>
         <div class="brand-subtitle">IELTS + PTE English Trainer</div>
       </div>
@@ -3260,6 +3311,16 @@ function loadAcademyProgress(storage, module) {
       if (!btn) return;
       setExamModule(btn.dataset.module);
     });
+
+    // Service worker (hosted installs only). The single-file download opened via
+    // file:// has no server scope, so registration is skipped there on purpose.
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          /* offline install unavailable: the app still runs, just not cacheable */
+        });
+      });
+    }
 
     // Initialization
     initKeyboard();

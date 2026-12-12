@@ -1,0 +1,32 @@
+{
+  "name": "TypeForge - Multi-Mode Typing Trainer",
+  "short_name": "TypeForge",
+  "description": "Practice, Time Attack, Falling Words, Code Sprint, Ghost Race, and IELTS/PTE exam prep. Zero dependencies, fully offline after first load.",
+  "id": ".",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06070d",
+  "theme_color": "#06070d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
