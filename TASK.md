@@ -6,6 +6,15 @@
 
 ## Done
 
+- [x] **Hosted release freshness (Dec 12, 2026):** page navigations now use the
+      network before the service-worker cache, preventing a prior Pages release from
+      masking newly deployed game logic. Offline navigation still falls back to the
+      cached shell, and controller changes reload only outside active typing sessions
+      (never for the first installation). Bumped the app shell to `typeforge-v7` and
+      regenerated both HTML files. Verified with a deliberately stale cached document:
+      online navigation recovered the current IELTS-unlocked release, offline reload
+      retained it, and only the v7 cache remained.
+
 - [x] **IELTS Academy level selection (Dec 12, 2026):** IELTS stages 1–9 are now
       freely selectable while PTE retains sequential progression. The shared academy
       gate now permits every IELTS band, so each existing button handler updates the

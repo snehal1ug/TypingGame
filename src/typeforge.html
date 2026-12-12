@@ -3347,6 +3347,15 @@
     // Service worker (hosted installs only). The single-file download opened via
     // file:// has no server scope, so registration is skipped there on purpose.
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let reloadingForUpdate = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // Reload updates only outside an active typing session; the first-ever
+        // installation must not cause a second page load.
+        if (!hadController || reloadingForUpdate || (state.startTime !== null && !state.isCompleted)) return;
+        reloadingForUpdate = true;
+        window.location.reload();
+      });
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {
           /* offline install unavailable: the app still runs, just not cacheable */
